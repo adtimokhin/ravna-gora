@@ -54,11 +54,8 @@ export function ChangePasswordPane({
 
     setLoading(true);
 
-    // This project has Supabase's "Secure password change" setting enabled,
-    // which requires the current password be passed directly to updateUser()
-    // — a prior signInWithPassword() call does not satisfy it (confirmed
-    // against the live project; see TEST-FINDINGS.md). current_password is
-    // an officially supported UserAttributes field for exactly this case.
+    // Supabase's "Secure password change" setting requires the current
+    // password in updateUser() itself; a prior signInWithPassword() doesn't count.
     const { data, error } = await supabase.auth.updateUser({
       password: newPw,
       current_password: currentPw,
@@ -68,9 +65,8 @@ export function ChangePasswordPane({
 
     if (error) {
       console.error("[account:password] updateUser failed", error);
-      // GoTrue's wrong-current-password code, as opposed to
-      // "current_password_required" for a missing one.
-      if (error.code === "current_password_mismatch") {
+      // Code the live project returns for a wrong (not missing) current password.
+      if (error.code === "current_password_invalid") {
         setMsg({ text: t("errorCurrentPassword"), ok: false });
       } else {
         setMsg({ text: t("errorGeneric"), ok: false });
