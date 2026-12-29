@@ -12,17 +12,27 @@ type AuthContextValue = {
   loading: boolean;
   isAdmin: boolean;
   isAdminLoading: boolean;
-  // True while the current session came from a password-recovery email link
-  // (i.e. a Supabase PASSWORD_RECOVERY auth event) and hasn't been resolved
-  // yet. Drives showing SetNewPasswordPane instead of the normal account
-  // view. Persisted in sessionStorage so it survives a page reload mid-flow,
-  // and cleared on SIGNED_IN/SIGNED_OUT so a later, unrelated session in the
-  // same tab can never inherit it.
+  // True while the current session is the one a password-recovery link
+  // created and no new password has been set yet. Drives showing
+  // SetNewPasswordPane instead of the normal account view.
   isPasswordRecovery: boolean;
   clearPasswordRecovery: () => void;
 };
 
-const RECOVERY_STORAGE_KEY = "sb-password-recovery";
+// Holds the recovery session's session_id (stable across token refreshes).
+// Comparing ids rather than reacting to events matters: auth-js also emits
+// SIGNED_IN for the same session on reload and on tab hidden -> visible, while
+// a real new sign-in (even by the same user) gets a new session_id.
+const RECOVERY_STORAGE_KEY = "sb-password-recovery-session";
+
+function sessionIdOf(session: Session | null): string | null {
+  try {
+    const payload = session?.access_token.split(".")[1];
+    return payload ? JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))).session_id ?? null : null;
+  } catch {
+    return null;
+  }
+}
 
 const AuthContext = createContext<AuthContextValue>({
   user: null,
@@ -43,9 +53,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [adminStatus, setAdminStatus] = useState<AdminStatus | null>(null);
-  const [isPasswordRecovery, setIsPasswordRecovery] = useState(
-    () => typeof window !== "undefined" && sessionStorage.getItem(RECOVERY_STORAGE_KEY) === "1"
+  const [recoverySessionId, setRecoverySessionId] = useState<string | null>(() =>
+    typeof window !== "undefined" ? localStorage.getItem(RECOVERY_STORAGE_KEY) : null
   );
+
+  const currentSessionId = sessionIdOf(session);
+  const isPasswordRecovery = currentSessionId !== null && currentSessionId === recoverySessionId;
 
   const isAdmin = user ? adminStatus?.userId === user.id && adminStatus.isAdmin : false;
   const isAdminLoading = user ? adminStatus?.userId !== user.id : false;
@@ -62,22 +75,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       console.log("[auth] onAuthStateChange", { event, hasSession: !!session, userId: session?.user?.id });
-      if (event === "PASSWORD_RECOVERY") {
+      const id = event === "PASSWORD_RECOVERY" ? sessionIdOf(session) : null;
+      if (id) {
         console.log("[auth] password recovery session detected");
-        setIsPasswordRecovery(true);
-        sessionStorage.setItem(RECOVERY_STORAGE_KEY, "1");
-      } else if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
-        // A real sign-in/sign-out (as opposed to the recovery session itself,
-        // or a token refresh) means whatever recovery flow was in flight is
-        // over — don't let it leak into whichever session follows.
-        setIsPasswordRecovery(false);
-        sessionStorage.removeItem(RECOVERY_STORAGE_KEY);
+        localStorage.setItem(RECOVERY_STORAGE_KEY, id);
+        setRecoverySessionId(id);
+      } else if (event === "SIGNED_OUT") {
+        localStorage.removeItem(RECOVERY_STORAGE_KEY);
+        setRecoverySessionId(null);
       }
       setSession(session);
       setUser(session?.user ?? null);
     });
 
-    return () => subscription.unsubscribe();
+    // Keeps other open tabs in step (e.g. recovery completed in one tab).
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === RECOVERY_STORAGE_KEY) setRecoverySessionId(e.newValue);
+    };
+    window.addEventListener("storage", onStorage);
+
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   // Mirrors profiles.role from Supabase. This only drives client-side UI
@@ -114,8 +134,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAdminLoading,
         isPasswordRecovery,
         clearPasswordRecovery: () => {
-          setIsPasswordRecovery(false);
-          sessionStorage.removeItem(RECOVERY_STORAGE_KEY);
+          localStorage.removeItem(RECOVERY_STORAGE_KEY);
+          setRecoverySessionId(null);
         },
       }}
     >
