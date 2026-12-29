@@ -3,28 +3,14 @@ import { Navbar } from "../../components/layout/Navbar";
 import { Footer } from "../../components/layout/Footer";
 import { CatalogHeader } from "../../components/ui/CatalogHeader";
 import { CatalogCard } from "../../components/ui/CatalogCard";
-import { client } from "../../../sanity/lib/client";
-import { urlFor, type SanityImage } from "../../../sanity/lib/image";
+import { urlFor } from "../../../sanity/lib/image";
+import { getOrderedEvents, getSiteSettings } from "../../../lib/content";
 
 export const revalidate = 60;
 
 const A = {
   hero: "/images/events-original/1512.avif",
 };
-
-type EventCard = { title: string; subtitle: string; picture: SanityImage };
-type EventData = { _id: string; slug: string; card: EventCard };
-
-async function getEvents(locale: string): Promise<EventData[]> {
-  return client.fetch(
-    `*[_type == "event" && defined(card) && (language == $locale || (!defined(language) && $locale == "en"))] | order(_createdAt desc) {
-      _id,
-      "slug": slug.current,
-      card { title, subtitle, picture }
-    }`,
-    { locale }
-  );
-}
 
 export default async function Events({
   params,
@@ -33,7 +19,10 @@ export default async function Events({
 }) {
   const { locale } = await params;
   const t = await getTranslations("events");
-  const events = await getEvents(locale);
+  const [events, settings] = await Promise.all([getOrderedEvents(locale), getSiteSettings()]);
+  const heroImageUrl = settings?.heroImages?.events
+    ? urlFor(settings.heroImages.events).width(1512).auto("format").url()
+    : A.hero;
 
   return (
     <div className="min-h-screen bg-offwhite-1 flex flex-col">
@@ -43,7 +32,7 @@ export default async function Events({
         <div className="max-w-[1512px] mx-auto px-4 md:px-6 xl:px-10 pt-[var(--space-8)] flex flex-col gap-[var(--space-8)]">
 
           <CatalogHeader
-            imageSrc={A.hero}
+            imageSrc={heroImageUrl}
             imageAlt={t("imageAlt")}
             title={t("title")}
             description={t("description")}

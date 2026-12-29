@@ -1,5 +1,9 @@
 import type { StructureResolver } from "sanity/structure";
 
+// Document types with their own curated entry below, so they don't also show
+// (possibly duplicable) in the generic list at the bottom.
+const CURATED_TYPES = ["homePage", "aboutPage", "siteText", "siteSettings"];
+
 export const structure: StructureResolver = (S) =>
   S.list()
     .title("Content")
@@ -15,16 +19,29 @@ export const structure: StructureResolver = (S) =>
             .filter('_type == "homePage"')
         ),
       S.listItem()
-        .title("Current Newspaper")
-        .id("currentNewspaper")
+        .title("About Page")
+        .id("aboutPage")
         .child(
-          S.document()
-            .schemaType("currentNewspaper")
-            .documentId("3701ce5b-5efb-4826-96db-c19d9c18c6ef")
+          S.documentList()
+            .title("About Page")
+            .schemaType("aboutPage")
+            .filter('_type == "aboutPage"')
         ),
+      S.listItem()
+        .title("Site Text")
+        .id("siteText")
+        .child(
+          S.documentList()
+            .title("Site Text")
+            .schemaType("siteText")
+            .filter('_type == "siteText"')
+        ),
+      // Fixed document id — editors can only ever open this one, never create a second.
+      S.listItem()
+        .title("Site Settings")
+        .id("siteSettings")
+        .child(S.document().schemaType("siteSettings").documentId("siteSettings")),
       S.divider(),
       // Events and History Pages — the plugin adds a language tab inside each document
-      ...S.documentTypeListItems().filter(
-        (item) => !["homePage", "currentNewspaper"].includes(item.getId() ?? "")
-      ),
+      ...S.documentTypeListItems().filter((item) => !CURATED_TYPES.includes(item.getId() ?? "")),
     ]);

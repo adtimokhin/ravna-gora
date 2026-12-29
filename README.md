@@ -143,17 +143,27 @@ Every page except `/newspaper/[slug]` and `/studio` wraps content in `<Navbar />
 
 ## Content Management
 
-Open the embedded Sanity Studio at `http://localhost:3000/studio` (or the production URL) to manage content.
+Open the embedded Sanity Studio at `http://localhost:3000/studio` (or the production URL) to manage content. Nearly all text and images on the site are editable there — if Sanity is unreachable or a field is left blank, the site falls back to the copy in `messages/*.json` / local images, so editing can never break the live site.
 
 ### Schema types
 
 | Type | Purpose |
 |---|---|
-| `homePage` | Singleton — drives the landing page (title, subtitle, chapters, latest issue pointer) |
-| `currentNewspaper` | Singleton — holds the current issue PDF asset |
-| `newspaperIssue` | Archive entry — issue number, date, slug, PDF asset, cover image |
-| `event` | Event listing — title, slug, subtitle, cover image URL, card preview, rich content |
-| `historyPage` | History article — title, slug, subtitle, cover image URL, rich content |
+| `homePage` | Singleton — drives the landing page (hero, welcome quote, latest issue, about, membership, chapters) |
+| `aboutPage` | Per-language — About page hero + body (rich content blocks) |
+| `event` | Per-language — event listing, cover image, card preview, rich content |
+| `historyPage` | Per-language — history article, cover image, rich content |
+| `siteText` | Per-language — every other string on the site, one field per `messages/en.json` key |
+| `siteSettings` | Singleton — logos, hero images, share image, footer contact info, and section/nav/history/event ordering |
+
+### Editing content (for editors)
+
+- **Any text label or sentence** (nav links, buttons, headings not covered below) — edit it in **Site Text**, in the tab matching the page it's on. It's grouped by section so you don't need to know the underlying key names. Text with a `{something}` placeholder (e.g. `{number}`) must keep that placeholder somewhere in your edit, or the edit is ignored and the original text is shown instead.
+- **The About page, an event, or a history article's body** — edit the document directly (**About Page**, **Events**, **History**); its `content` field is a list of blocks (heading, paragraph, quote, one picture, two pictures) you can add, remove, edit, and drag to reorder.
+- **Logos, hero images, the social-share image, or the footer email/address** — edit the single **Site Settings** document.
+- **The order of history articles or events** — in **Site Settings**, drag entries in `History Order` / `Events Order`. Anything not added to the list still shows, just after the ones you've ordered.
+- **The order of home page sections, or the primary nav links** — in **Site Settings**, drag entries in `Section Order` / `Primary Nav Order`.
+- Prices shown in membership/donation text are just copy — the actual amount charged is configured in Stripe, not here.
 
 ### Content blocks
 
@@ -193,7 +203,7 @@ Three locales are supported: English (`en`), Serbian Cyrillic (`sr-cyrl`), Serbi
 
 The default locale is `en`. All routes are prefixed with the locale (e.g. `/en/events`, `/sr-cyrl/events`). The next-intl middleware handles locale detection and routing (see `proxy.ts`).
 
-Translation strings live in `messages/*.json`. The Navbar language toggle cycles through locales via a cookie (`lang`).
+Translation strings live in `messages/*.json` and are the fallback for every locale. A `siteText` document per locale (edited in Studio) can override any individual string — see "Editing content" above. The Navbar language toggle moves between locales on the current route.
 
 ---
 

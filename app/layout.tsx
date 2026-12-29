@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import { getLocale } from "next-intl/server";
+import { getSiteSettings } from "../lib/content";
+import { urlFor } from "../sanity/lib/image";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -22,33 +24,42 @@ const SITE_URL = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
   : CANONICAL_URL;
 const SITE_NAME = "Ravna Gora";
-const TITLE = "The Movement of Serbian Chetniks Ravne Gore";
-const DESCRIPTION =
+const DEFAULT_TITLE = "The Movement of Serbian Chetniks Ravne Gore";
+const DEFAULT_DESCRIPTION =
   "Official website of the Movement of Serbian Chetniks Ravne Gore — USA Chapter. Preserving the Ravna Gora ideals and the legacy of those who fought for the Serbian people.";
 
-export const metadata: Metadata = {
-  title: {
-    default: TITLE,
-    template: `%s — ${SITE_NAME}`,
-  },
-  description: DESCRIPTION,
-  metadataBase: new URL(SITE_URL),
-  openGraph: {
-    type: "website",
-    siteName: SITE_NAME,
-    title: TITLE,
-    description: DESCRIPTION,
-    url: CANONICAL_URL,
-    locale: "en_US",
-    images: [{ url: "/opengraph.png", width: 1200, height: 630 }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: ["/twitter.png"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+  const title = settings?.siteTitle || DEFAULT_TITLE;
+  const description = settings?.siteDescription || DEFAULT_DESCRIPTION;
+  const shareImage = settings?.shareImage
+    ? [{ url: urlFor(settings.shareImage).width(1200).height(630).fit("crop").auto("format").url(), width: 1200, height: 630 }]
+    : [{ url: "/opengraph.png", width: 1200, height: 630 }];
+
+  return {
+    title: {
+      default: title,
+      template: `%s — ${SITE_NAME}`,
+    },
+    description,
+    metadataBase: new URL(SITE_URL),
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      title,
+      description,
+      url: CANONICAL_URL,
+      locale: "en_US",
+      images: shareImage,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: shareImage.map((i) => i.url),
+    },
+  };
+}
 
 export default async function RootLayout({
   children,

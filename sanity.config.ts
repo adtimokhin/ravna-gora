@@ -19,7 +19,7 @@ export default defineConfig({
     structureTool({ structure }),
     documentInternationalization({
       supportedLanguages,
-      schemaTypes: ["event", "historyPage", "homePage"],
+      schemaTypes: ["event", "historyPage", "homePage", "aboutPage", "siteText"],
     }),
   ],
   schema: { types: schemaTypes },

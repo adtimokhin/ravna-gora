@@ -1,6 +1,12 @@
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import { Link } from "../../../i18n/navigation";
-import { HISTORY_LINKS } from "./navLinks";
+import { getOrderedHistoryPages, getSiteSettings } from "../../../lib/content";
+import { urlFor } from "../../../sanity/lib/image";
+import { applyOrder } from "../../../lib/order";
+import { toTitleCase } from "../../../lib/titleCase";
+import { HISTORY_LABEL_KEY_BY_SLUG } from "./historyLabels";
+
+const DEFAULT_PRIMARY_ORDER = ["home", "aboutUs", "events", "newspaper"];
 
 type FooterLink = { label: string; href: string };
 
@@ -30,24 +36,41 @@ function FooterColumn({
   );
 }
 
+const EXPLORE_LINK_DEFS: Record<string, { href: string; labelKey: string }> = {
+  home: { href: "/", labelKey: "links.home" },
+  aboutUs: { href: "/about", labelKey: "links.aboutUs" },
+  events: { href: "/events", labelKey: "links.events" },
+  newspaper: { href: "/newspaper-catalog", labelKey: "links.newspaperCatalog" },
+};
+
 export async function Footer() {
   const t = await getTranslations("footer");
-  // History article labels live in the shared `nav` namespace so the footer
-  // column and the navbar dropdown read identical copy — see navLinks.ts.
   const tNav = await getTranslations("nav");
+  const locale = await getLocale();
   const year = new Date().getFullYear();
 
-  const exploreLinks: FooterLink[] = [
-    { label: t("links.home"), href: "/" },
-    { label: t("links.aboutUs"), href: "/about" },
-    { label: t("links.events"), href: "/events" },
-    { label: t("links.newspaperCatalog"), href: "/newspaper-catalog" },
-  ];
+  const [orderedHistoryPages, settings] = await Promise.all([
+    getOrderedHistoryPages(locale),
+    getSiteSettings(),
+  ]);
 
-  const historyLinks: FooterLink[] = HISTORY_LINKS.map(({ labelKey, href }) => ({
-    label: tNav(labelKey),
-    href,
-  }));
+  const exploreOrder = applyOrder(DEFAULT_PRIMARY_ORDER, settings?.primaryNavOrder, (key) => key);
+  const exploreLinks: FooterLink[] = exploreOrder
+    .filter((key) => key in EXPLORE_LINK_DEFS)
+    .map((key) => ({ label: t(EXPLORE_LINK_DEFS[key].labelKey), href: EXPLORE_LINK_DEFS[key].href }));
+
+  const historyLinks: FooterLink[] = orderedHistoryPages.map((p) => {
+    const labelKey = HISTORY_LABEL_KEY_BY_SLUG[p.slug];
+    return { label: labelKey ? tNav(labelKey) : toTitleCase(p.title), href: `/history/${p.slug}` };
+  });
+
+  const logoUrl = settings?.logoLight
+    ? urlFor(settings.logoLight).width(300).auto("format").url()
+    : "/logo-text-white.svg";
+  const footerEmail = settings?.footerEmail || "contact@ravnagorachetniks.org";
+  const footerAddressLines = settings?.footerAddressLines?.length
+    ? settings.footerAddressLines
+    : ["1350 Woodview Drive", "Crown Point, Indiana", "46307"];
 
   const supportLinks: FooterLink[] = [
     { label: t("links.membership"), href: "/membership" },
@@ -67,7 +90,7 @@ export async function Footer() {
         <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-(--space-8)">
           <div className="flex flex-col gap-(--space-3) max-w-xs">
             <img
-              src="/logo-text-white.svg"
+              src={logoUrl}
               alt="Ravna Gora"
               className="h-15 md:h-19 w-auto"
             />
@@ -94,7 +117,7 @@ export async function Footer() {
               {t("contactInfo")}
             </p>
             <a
-              href="mailto:contact@ravnagorachetniks.org"
+              href={`mailto:${footerEmail}`}
               className="flex items-center gap-(--space-2) type-body text-white/80 hover:text-white transition-colors"
             >
               <svg
@@ -112,14 +135,14 @@ export async function Footer() {
                 <rect x="2" y="4" width="20" height="16" rx="2" />
                 <polyline points="2,4 12,13 22,4" />
               </svg>
-              contact@ravnagorachetniks.org
+              {footerEmail}
             </a>
           </div>
 
           <address className="not-italic flex flex-col gap-(--space-1) type-body text-white/70 md:text-right">
-            <span>1350 Woodview Drive</span>
-            <span>Crown Point, Indiana</span>
-            <span>46307</span>
+            {footerAddressLines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
           </address>
         </div>
 

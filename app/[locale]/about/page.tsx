@@ -4,6 +4,11 @@ import { ContentPageLayout } from "../../components/layout/ContentPageLayout";
 import { SectionHeading } from "../../components/ui/SectionHeading";
 import { ParagraphView } from "../../components/ui/ParagraphView";
 import { QuoteView }     from "../../components/ui/QuoteView";
+import { ContentBlocks, type ContentBlock } from "../../components/content/ContentBlocks";
+import { client } from "../../../sanity/lib/client";
+import { urlFor, type SanityImage } from "../../../sanity/lib/image";
+
+export const revalidate = 60;
 
 const A = {
   hero: "/images/about-us-section-original/1512.avif",
@@ -13,8 +18,45 @@ const A = {
   // photo3:     "https://www.figma.com/api/mcp/asset/a3c7bf1d-4c9d-4517-9bff-9e0c82a4cbce",
 };
 
-export default async function AboutPage() {
+type AboutPageDoc = {
+  heroTitle?: string;
+  heroSubtitle?: string;
+  heroImageAlt?: string;
+  heroCaption?: string;
+  picture?: SanityImage | null;
+  content?: ContentBlock[];
+};
+
+// Falls back to null (not to the JSON defaults) on any Sanity error, so the
+// page below can tell "no CMS content yet" from "CMS content, field unset".
+async function getAboutPage(locale: string): Promise<AboutPageDoc | null> {
+  try {
+    return await client.fetch(
+      `*[_type == "aboutPage" && (language == $locale || (!defined(language) && $locale == "en"))][0]{
+        heroTitle, heroSubtitle, heroImageAlt, heroCaption, picture, content
+      }`,
+      { locale }
+    );
+  } catch {
+    return null;
+  }
+}
+
+export default async function AboutPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
   const t = await getTranslations("about");
+  const aboutPage = await getAboutPage(locale);
+
+  const heroTitle = aboutPage?.heroTitle ?? t("heroTitle");
+  const heroSubtitle = aboutPage?.heroSubtitle ?? t("heroSubtitle");
+  const heroImageAlt = aboutPage?.heroImageAlt ?? t("heroImageAlt");
+  const heroCaption = aboutPage?.heroCaption ?? t("heroCaption");
+  const heroImageUrl = aboutPage?.picture ? urlFor(aboutPage.picture).width(1512).auto("format").url() : A.hero;
+  const hasContentBlocks = Boolean(aboutPage?.content && aboutPage.content.length > 0);
 
   // function PhotoGrid() {
   //   return (
@@ -35,14 +77,14 @@ export default async function AboutPage() {
   const hero = (
     <section className="flex flex-col gap-[var(--space-9)]">
       <div className="flex flex-col gap-[var(--space-title-sub)] items-center text-center text-black">
-        <h1 className="type-display">{t("heroTitle")}</h1>
-        <p className="type-h2">{t("heroSubtitle")}</p>
+        <h1 className="type-display">{heroTitle}</h1>
+        <p className="type-h2">{heroSubtitle}</p>
       </div>
 
       <div className="relative w-full h-[220px] md:h-[360px] xl:h-[507px] overflow-hidden">
         <Image
-          alt={t("heroImageAlt")}
-          src={A.hero}
+          alt={heroImageAlt}
+          src={heroImageUrl}
           fill
           priority
           className="object-cover"
@@ -52,11 +94,23 @@ export default async function AboutPage() {
 
       {/* Caption — phone only */}
       <p className="md:hidden type-caption text-gray-2 -mt-[var(--space-6)]">
-        {t("heroCaption")}
+        {heroCaption}
       </p>
     </section>
   );
 
+  if (hasContentBlocks) {
+    return (
+      <ContentPageLayout hero={hero}>
+        <div className="py-[var(--space-10)] pb-[var(--space-8)]">
+          <ContentBlocks blocks={aboutPage!.content!} />
+        </div>
+      </ContentPageLayout>
+    );
+  }
+
+  // No About Page content in Sanity yet (or unreachable) — render the same
+  // static copy the site always has, from messages/en.json.
   return (
     <ContentPageLayout hero={hero}>
       <div className="flex flex-col gap-[var(--space-10)] py-[var(--space-10)] pb-[var(--space-8)]">

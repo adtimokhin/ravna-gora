@@ -6,7 +6,22 @@ import { useLocale } from "next-intl";
 import NextLink from "next/link";
 import { Link, useRouter, usePathname } from "../../../i18n/navigation";
 import { useAuth } from "../providers/AuthProvider";
-import { HISTORY_LINKS } from "./navLinks";
+import { useSiteNav } from "../providers/SiteNavProvider";
+import { applyOrder } from "../../../lib/order";
+import { toTitleCase } from "../../../lib/titleCase";
+import { HISTORY_LABEL_KEY_BY_SLUG, slugFromHistoryHref } from "./historyLabels";
+
+// The keys Site Settings' "Nav & Footer Link Order" can reorder, and where
+// each points. "home" has no desktop top-bar entry (that's the logo) but is
+// still in the mobile menu and the footer, so it's part of the shared order.
+const PRIMARY_LINKS: Record<string, { href: string; labelKey: string; exploreLabelKey: string }> = {
+  home: { href: "/", labelKey: "", exploreLabelKey: "exploreLinks.home" },
+  aboutUs: { href: "/about", labelKey: "aboutUs", exploreLabelKey: "exploreLinks.aboutUs" },
+  events: { href: "/events", labelKey: "events", exploreLabelKey: "exploreLinks.events" },
+  newspaper: { href: "/newspaper-catalog", labelKey: "newspaper", exploreLabelKey: "exploreLinks.newspaperCatalog" },
+  membership: { href: "/membership", labelKey: "membership", exploreLabelKey: "exploreLinks.membership" },
+};
+const DEFAULT_PRIMARY_ORDER = ["home", "aboutUs", "events", "newspaper", "membership"];
 
 type Locale = "en" | "sr-cyrl" | "sr-latn";
 
@@ -70,6 +85,7 @@ export function Navbar() {
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const adminMenuRef = useRef<HTMLDivElement>(null);
   const { user, isAdmin } = useAuth();
+  const { historyLinks, primaryNavOrder, logoUrl } = useSiteNav();
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -106,23 +122,16 @@ export function Navbar() {
     router.replace(pathname, { locale: next });
   }
 
-  const NAV_LINKS = [
-    { labelKey: "aboutUs" as const, href: "/about" },
-    { labelKey: "events" as const, href: "/events" },
-    { labelKey: "newspaper" as const, href: "/newspaper-catalog" },
-    { labelKey: "membership" as const, href: "/membership" },
-  ];
+  const primaryOrder = applyOrder(DEFAULT_PRIMARY_ORDER, primaryNavOrder, (key) => key);
 
-  const EXPLORE_LINKS = [
-    { labelKey: "exploreLinks.aboutUs" as const, href: "/about" },
-    { labelKey: "exploreLinks.events" as const, href: "/events" },
-    {
-      labelKey: "exploreLinks.newspaperCatalog" as const,
-      href: "/newspaper-catalog",
-    },
-    { labelKey: "exploreLinks.membership" as const, href: "/membership" },
-    { labelKey: "exploreLinks.home" as const, href: "/" },
-  ];
+  const NAV_LINKS = primaryOrder
+    .filter((key) => key !== "home")
+    .map((key) => ({ labelKey: PRIMARY_LINKS[key].labelKey, href: PRIMARY_LINKS[key].href }));
+
+  const EXPLORE_LINKS = primaryOrder.map((key) => ({
+    labelKey: PRIMARY_LINKS[key].exploreLabelKey,
+    href: PRIMARY_LINKS[key].href,
+  }));
 
   return (
     <>
@@ -130,7 +139,7 @@ export function Navbar() {
         <div className="max-w-[1512px] mx-auto px-4 md:px-6 xl:px-10 flex items-center justify-between pb-5 pt-1">
           <Link href="/" onClick={() => setMenuOpen(false)}>
             <img
-              src="/logo-black.svg"
+              src={logoUrl ?? "/logo-black.svg"}
               alt="Ravna Gora"
               className="h-17.5 md:h-21.5 xl:h-25.25 w-auto"
             />
@@ -262,7 +271,7 @@ export function Navbar() {
             <div className="max-w-[1512px] mx-auto px-4 md:px-6 flex items-center justify-between pb-5 pt-1">
               <Link href="/" onClick={() => setMenuOpen(false)}>
                 <img
-                  src="/logo-black.svg"
+                  src={logoUrl ?? "/logo-black.svg"}
                   alt="Ravna Gora"
                   className="h-17.5 md:h-21.5 xl:h-25.25 w-auto"
                 />
@@ -328,16 +337,19 @@ export function Navbar() {
               <div className="flex flex-col gap-[var(--space-5)]">
                 <p className="type-h4 text-gray-1">{t("history")}</p>
                 <div className="flex flex-col gap-[var(--space-2)]">
-                  {HISTORY_LINKS.map(({ labelKey, href }) => (
-                    <Link
-                      key={labelKey}
-                      href={href}
-                      onClick={() => setMenuOpen(false)}
-                      className="type-small-medium text-gray-1 whitespace-nowrap hover:underline"
-                    >
-                      {t(labelKey)}
-                    </Link>
-                  ))}
+                  {historyLinks.map(({ title, href }) => {
+                    const labelKey = HISTORY_LABEL_KEY_BY_SLUG[slugFromHistoryHref(href)];
+                    return (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setMenuOpen(false)}
+                        className="type-small-medium text-gray-1 whitespace-nowrap hover:underline"
+                      >
+                        {labelKey ? t(labelKey) : toTitleCase(title)}
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
 

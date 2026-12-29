@@ -3,8 +3,8 @@ import { Navbar } from "../../components/layout/Navbar";
 import { Footer } from "../../components/layout/Footer";
 import { CatalogHeader } from "../../components/ui/CatalogHeader";
 import { CatalogCard } from "../../components/ui/CatalogCard";
-import { client } from "../../../sanity/lib/client";
-import { urlFor, type SanityImage } from "../../../sanity/lib/image";
+import { urlFor } from "../../../sanity/lib/image";
+import { getOrderedHistoryPages, getSiteSettings } from "../../../lib/content";
 
 export const revalidate = 60;
 
@@ -14,20 +14,6 @@ const A = {
   hero: "/images/landing-hero-original/1512.avif",
 };
 
-type HistoryCard = { _id: string; slug: string; title: string; picture: SanityImage };
-
-async function getHistoryPages(locale: string): Promise<HistoryCard[]> {
-  return client.fetch(
-    `*[_type == "historyPage" && defined(added_at) && (language == $locale || (!defined(language) && $locale == "en"))] | order(added_at desc) {
-      _id,
-      "slug": slug.current,
-      title,
-      picture
-    }`,
-    { locale }
-  );
-}
-
 export default async function HistoryCatalog({
   params,
 }: {
@@ -35,7 +21,10 @@ export default async function HistoryCatalog({
 }) {
   const { locale } = await params;
   const t = await getTranslations("history");
-  const historyPages = await getHistoryPages(locale);
+  const [historyPages, settings] = await Promise.all([getOrderedHistoryPages(locale), getSiteSettings()]);
+  const heroImageUrl = settings?.heroImages?.history
+    ? urlFor(settings.heroImages.history).width(1512).auto("format").url()
+    : A.hero;
 
   return (
     <div className="min-h-screen bg-offwhite-1 flex flex-col">
@@ -45,7 +34,7 @@ export default async function HistoryCatalog({
         <div className="max-w-[1512px] mx-auto px-4 md:px-6 xl:px-10 pt-[var(--space-8)] flex flex-col gap-[var(--space-8)]">
 
           <CatalogHeader
-            imageSrc={A.hero}
+            imageSrc={heroImageUrl}
             imageAlt={t("imageAlt")}
             title={t("title")}
             description={t("description")}
@@ -58,7 +47,7 @@ export default async function HistoryCatalog({
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-x-[20px] gap-y-[var(--space-card-v)] w-full">
                 {historyPages.map((page) => (
                   <CatalogCard
-                    key={page._id}
+                    key={page.slug}
                     href={`/history/${page.slug}`}
                     title={page.title}
                     pictureUrl={urlFor(page.picture).width(700).auto("format").url()}

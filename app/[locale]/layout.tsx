@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { routing } from "../../i18n/routing";
 import { AuthProvider } from "../components/providers/AuthProvider";
 import { DialogProvider } from "../components/providers/DialogProvider";
+import { SiteNavProvider } from "../components/providers/SiteNavProvider";
+import { getOrderedHistoryPages, getSiteSettings } from "../../lib/content";
+import { urlFor } from "../../sanity/lib/image";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -20,12 +23,21 @@ export default async function LocaleLayout({
   if (!routing.locales.includes(locale as (typeof routing.locales)[number])) {
     notFound();
   }
-  const messages = await getMessages();
+  const [messages, historyPages, settings] = await Promise.all([
+    getMessages(),
+    getOrderedHistoryPages(locale),
+    getSiteSettings(),
+  ]);
+  const historyLinks = historyPages.map((p) => ({ title: p.title, href: `/history/${p.slug}` }));
+  const logoUrl = settings?.logoDark ? urlFor(settings.logoDark).width(200).auto("format").url() : undefined;
+
   return (
     <NextIntlClientProvider messages={messages}>
-      <DialogProvider>
-        <AuthProvider>{children}</AuthProvider>
-      </DialogProvider>
+      <SiteNavProvider historyLinks={historyLinks} primaryNavOrder={settings?.primaryNavOrder} logoUrl={logoUrl}>
+        <DialogProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </DialogProvider>
+      </SiteNavProvider>
     </NextIntlClientProvider>
   );
 }
