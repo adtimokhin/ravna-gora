@@ -16,22 +16,26 @@ type HistoryPageDetail = {
 };
 
 async function getHistoryPage(slug: string, locale: string): Promise<HistoryPageDetail | null> {
-  return client.fetch(
-    `*[_type == "historyPage" && slug.current == $slug && (language == $locale || (!defined(language) && $locale == "en"))][0] {
+  return client
+    .fetch(
+      `*[_type == "historyPage" && slug.current == $slug && (language == $locale || (!defined(language) && $locale == "en"))][0] {
       title,
       subtitle,
       picture,
       content
     }`,
-    { slug, locale }
-  );
+      { slug, locale }
+    )
+    .catch(() => null);
 }
 
 export async function generateStaticParams() {
   // Slugs are shared across languages — return unique slugs from the base (English) documents
-  const slugs: { slug: string }[] = await client.fetch(
-    `*[_type == "historyPage" && (language == "en" || !defined(language))] { "slug": slug.current }`
-  );
+  const slugs: { slug: string }[] = await client
+    .fetch(
+      `*[_type == "historyPage" && (language == "en" || !defined(language))] { "slug": slug.current }`
+    )
+    .catch(() => []);
   return slugs;
 }
 

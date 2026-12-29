@@ -16,15 +16,17 @@ type EventDetail = {
 };
 
 async function getEvent(slug: string, locale: string): Promise<EventDetail | null> {
-  return client.fetch(
-    `*[_type == "event" && slug.current == $slug && (language == $locale || (!defined(language) && $locale == "en"))][0] {
+  return client
+    .fetch(
+      `*[_type == "event" && slug.current == $slug && (language == $locale || (!defined(language) && $locale == "en"))][0] {
       title,
       subtitle,
       picture,
       content
     }`,
-    { slug, locale }
-  );
+      { slug, locale }
+    )
+    .catch(() => null);
 }
 
 export async function generateMetadata({
@@ -57,9 +59,11 @@ export async function generateMetadata({
 
 export async function generateStaticParams() {
   // Slugs are shared across languages — return unique slugs from the base (English) documents
-  const slugs: { slug: string }[] = await client.fetch(
-    `*[_type == "event" && (language == "en" || !defined(language))] { "slug": slug.current }`
-  );
+  const slugs: { slug: string }[] = await client
+    .fetch(
+      `*[_type == "event" && (language == "en" || !defined(language))] { "slug": slug.current }`
+    )
+    .catch(() => []);
   return slugs;
 }
 

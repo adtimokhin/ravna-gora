@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 export type SidebarItem = {
   key: string;
   label: string;
@@ -17,8 +19,9 @@ export function AccountSidebar({
   signOutLabel: string;
   onSignOut: () => void;
 }) {
+  const t = useTranslations("account");
   return (
-    <nav aria-label="Account" className="flex flex-col">
+    <nav aria-label={t("sidebarLabel")} className="flex flex-col">
       {/* Desktop: vertical list with a left-border accent on the active item */}
       <div className="hidden xl:flex flex-col">
         {items.map((item) => (

@@ -4,6 +4,8 @@ import { Footer } from "../../components/layout/Footer";
 import { CatalogHeader } from "../../components/ui/CatalogHeader";
 import { NewspaperDecadeFilter } from "../../components/ui/NewspaperDecadeFilter";
 import type { NewsIssue } from "../../components/ui/NewspaperDecadeFilter";
+import { urlFor } from "../../../sanity/lib/image";
+import { getSiteSettings } from "../../../lib/content";
 
 const A = {
   hero: "/images/landing-hero-original/1512.avif",
@@ -38,10 +40,14 @@ async function getIssues(): Promise<NewsIssue[]> {
 }
 
 export default async function NewspaperCatalog() {
-  const [t, issues] = await Promise.all([
+  const [t, issues, settings] = await Promise.all([
     getTranslations("newspaperCatalog"),
     getIssues(),
+    getSiteSettings(),
   ]);
+  const heroImageUrl = settings?.heroImages?.newspaperCatalog
+    ? urlFor(settings.heroImages.newspaperCatalog).width(1512).auto("format").url()
+    : A.hero;
 
   return (
     <div className="min-h-screen bg-offwhite-1 flex flex-col">
@@ -51,7 +57,7 @@ export default async function NewspaperCatalog() {
         <div className="max-w-378 mx-auto px-4 md:px-6 xl:px-10 pt-(--space-8) flex flex-col gap-(--space-8)">
 
           <CatalogHeader
-            imageSrc={A.hero}
+            imageSrc={heroImageUrl}
             imageAlt={t("imageAlt")}
             title={t("title")}
             description={t("description")}

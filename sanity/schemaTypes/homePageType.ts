@@ -1,3 +1,4 @@
+import { languagePreview } from "../languages";
 import { defineArrayMember, defineField, defineType } from "sanity";
 
 export const homePageType = defineType({
@@ -166,6 +167,7 @@ export const homePageType = defineType({
               title: "Website URL",
               description: "Leave blank if the chapter has no website",
               type: "url",
+              validation: (r) => r.uri({ scheme: ["http", "https"], allowRelative: false }),
             }),
           ],
           preview: {
@@ -175,4 +177,5 @@ export const homePageType = defineType({
       ],
     }),
   ],
+  preview: languagePreview("Home page content"),
 });

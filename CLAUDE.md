@@ -14,7 +14,13 @@ npm run build    # Production build
 npm run lint     # Run ESLint (v9, flat config in eslint.config.mjs)
 ```
 
-No test suite is configured.
+Unit tests for the pure CMS logic (Site Text merge, ordering) use Node's built-in runner — no test dependency:
+
+```bash
+node --experimental-strip-types --test lib/*.test.ts
+```
+
+Those test files import siblings with explicit `.ts` extensions (Node's type stripping needs them), which is why `tsconfig.json` sets `allowImportingTsExtensions` (allowed because `noEmit` is on; Next builds with its own compiler, not `tsc` emit).
 
 ## Architecture
 
@@ -80,18 +86,37 @@ When adding a new block type, add it to the schema (`sanity/schemaTypes/`), the 
 The CMS client is in `sanity/lib/client.ts` (CDN-cached, for page fetching) and instantiated directly in the API route without CDN for always-fresh data. Config: `sanity.config.ts`, CLI: `sanity.cli.ts`.
 
 Schema types in `sanity/schemaTypes/`:
-- `currentNewspaper` — singleton; holds a `file` asset (PDF). Served via `/api/newspaper/[slug]`.
-- `event` — `title`, `slug`, `subtitle`, `pictureUrl` (raw URL string), `card` (listing preview object), `content` array
-- `historyPage` — `title`, `slug`, `subtitle`, `pictureUrl` (raw URL string), `content` array
-- `homePage` — drives home page content
+- `homePage` — singleton; drives home page content (hero, welcome quote, latest issue, about, membership, chapters)
+- `aboutPage` — per-language; hero fields + a `content` block array (same shared blocks as `event`/`historyPage`)
+- `event` / `historyPage` — per-language; `title`, `slug`, `subtitle`, `picture` (native Sanity `image`), `card`/preview fields, `content` block array; `historyPage.navLabel` is the optional short name in the nav/footer History menus (blank = title)
+- Text documents (`homeText`, `eventsText`, … `generalText`, listed in `TEXT_SECTIONS` in `lib/siteText.ts`) — per-language, fixed id `<type>-<locale>`; one flat field per leaf key of `messages/en.json` (see "Site Text" below)
+- Settings singletons (`sanity/schemaTypes/settingsTypes.ts`: `homeSettings`, `aboutSettings`, `eventsSettings`, `historySettings`, `newspaperSettings`, `membershipSettings`, `donateSettings`, `siteIdentity`, `menuFooterSettings`) — all-language, `_id` = type name; pictures (hero images, logos, site icon falling back to `public/icon.png` etc., share image), order lists, donation amounts, footer contact. `getSiteSettings()` in `lib/content.ts` reassembles them into one object with one query
 
-**Images in CMS content use plain URL strings** (`type: "url"`), not Sanity's native `image` type with asset references. Do not add `sanity/lib/image.ts` URL builders for these fields.
+`sanity/structure.ts` lays the Studio out as one folder per page plus a Settings section; fixed-id types are hidden from the create menu and can't be duplicated/deleted (`sanity.config.ts`).
 
-Pages that fetch from Sanity use `export const revalidate = 60` (ISR, 60-second TTL).
+`event`/`historyPage`/`homePage`/`aboutPage` are internationalized via `@sanity/document-internationalization` (one document per language, linked by a `translation.metadata` doc; slugs are shared across a document's language variants). Text documents carry their language in the id instead; settings singletons are not per-language.
+
+Picture fields use Sanity's native `image` type (`urlFor()` from `sanity/lib/image.ts`), not URL strings.
+
+Pages that fetch from Sanity use `export const revalidate = 60` (ISR, 60-second TTL). Every Sanity read used for page rendering is wrapped to fail safe (`.catch(() => null)` or try/catch) so pages keep rendering — using the `messages/*.json` / local-asset fallback — if Sanity is unreachable or a document/field is missing.
+
+### Site Text (`lib/siteText.ts`)
+
+All copy in `messages/*.json` (except `EXCLUDED_PATHS`: the `about` namespace, which moved to `aboutPage.content`, and `nav.historyLinks`, which only seeds `historyPage.navLabel`) is mechanically mirrored into the text document types (`sanity/schemaTypes/textTypes.ts`): `buildFieldRegistry` walks the JSON tree and generates one field per leaf (named `namespace_key_subkey`). `TEXT_SECTIONS` assigns each key to one document by longest dot-path prefix (and to a tab inside it); a key no section claims lands in `generalText` (Settings › General), and a unit test checks no key is lost or shown twice. Adding a new JSON key makes it editable automatically — no schema changes needed. `EXCLUDED_PATHS` also drops the `home.*` keys rendered from the `homePage` document and keys no component reads. This includes the per-language site title/description/name (`common.*`, used by `generateMetadata` in `app/layout.tsx`) and the site-password gate (`sitePassword.*`; the gate lives outside `[locale]` and picks its language from the `redirect` param).
+
+`i18n/request.ts` fetches all text documents for the locale by id (`textDocIds`) and deep-merges non-empty overrides over the JSON messages (`mergeSiteTextOverrides`). Overrides are checked with `@formatjs/icu-messageformat-parser` (the parser next-intl formats with, via `intl-messageformat`) both in the Studio field (`Rule.custom` → `overrideProblem`) and again at merge time: text that doesn't parse as ICU, or whose placeholders/tags differ from the default, is ignored at runtime rather than rendering next-intl's INVALID_MESSAGE key.
+
+### Ordering
+
+Order fields: `homeSettings.sectionOrder` (home page sections), `menuFooterSettings.primaryNavOrder` (nav/footer primary links), `historySettings.historyOrder` / `eventsSettings.eventsOrder` (references to the English documents; slugs are shared, so one order drives every language — the catalog, home section, and nav/footer History submenu). All of them go through `lib/order.ts`'s `applyOrder(items, order, keyFn, unlisted)`: items named in `order` keep that order (duplicates deduped), anything left out keeps rendering in its original order — after the listed ones by default (home sections, menu links), before them for events/history (`"first"`, so a newly published item still appears first, newest first). The event/history references are weak (`weak: true` / `_weak: true`), so a listed document can still be deleted; its dangling entry resolves to null and is filtered out. Leaving an order field unset reproduces today's default order (`_createdAt`/`added_at` descending, or `DEFAULT_SECTION_ORDER` / `DEFAULT_PRIMARY_ORDER` in `lib/order.ts`); the seed writes exactly that order so editors start with a full list to drag.
+
+### Seeding (`scripts/seed.ts`)
+
+Re-runnable: `npx sanity exec scripts/seed.ts --with-user-token -- --dataset <name> [--dry-run] [--allow-production]`. Only creates missing documents (`createIfNotExists`) and fills missing fields (`setIfMissing`) — never overwrites an existing value, so it's safe to run against a dataset an editor has already started customizing.
 
 ### Language toggle
 
-The Navbar includes a cookie-based language switcher cycling through `english → serbian_cyrilics → serbian_latin`. Cookie name: `lang`. The toggle is UI-only on this branch — content translations are not yet wired up. The `HISTORY_LINKS` array in `Navbar.tsx` must stay in sync with the equivalent array in `Footer.tsx` (see the `FIXME` comment).
+Routes are locale-prefixed (`/en`, `/sr-cyrl`, `/sr-latn`) via `next-intl` (`i18n/routing.ts`, `proxy.ts`). The Navbar's language switcher moves between locales on the current route. History links shown in the Navbar/Footer come from one shared fetch (`getOrderedHistoryPages` in `lib/content.ts`, passed down via `SiteNavProvider`/fetched again in the async `Footer`) — there's no separate hardcoded array to keep in sync.
 
 ### Assets
 

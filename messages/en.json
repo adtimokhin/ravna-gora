@@ -2,7 +2,11 @@
   "common": {
     "close": "Close",
     "dismiss": "Dismiss",
-    "errorTitle": "Something went wrong"
+    "errorTitle": "Something went wrong",
+    "siteName": "Ravna Gora",
+    "siteTitle": "The Movement of Serbian Chetniks Ravne Gore",
+    "siteDescription": "Official website of the Movement of Serbian Chetniks Ravne Gore — USA Chapter. Preserving the Ravna Gora ideals and the legacy of those who fought for the Serbian people.",
+    "logoAlt": "Ravna Gora"
   },
   "nav": {
     "aboutUs": "About Us",
@@ -34,7 +38,8 @@
       "movementOutsideSerbia": "Movement Outside of Serbia",
       "symbolsAndTraditions": "Symbols & Traditions",
       "celebrations": "Celebrations"
-    }
+    },
+    "languageLabel": "EN"
   },
   "footer": {
     "pages": "Pages",
@@ -236,7 +241,8 @@
     "deactivateAccount": "Deactivate Account",
     "deactivateAccountDesc": "Permanently deactivate your account. Any active subscriptions are cancelled, and you will be signed out and unable to sign in again. This cannot be undone from the site.",
     "deactivateConfirmPlaceholder": "Type DEACTIVATE to confirm",
-    "deactivateConfirmButton": "Permanently Deactivate Account"
+    "deactivateConfirmButton": "Permanently Deactivate Account",
+    "sidebarLabel": "Account"
   },
   "membership": {
     "title": "Membership",
@@ -330,5 +336,14 @@
     "loginLink": "Log in",
     "membershipRequired": "An active membership is required to read the newspaper.",
     "membershipLink": "View membership plans"
+  },
+  "sitePassword": {
+    "metaTitle": "Site Access",
+    "eyebrow": "Under Construction",
+    "heading": "This site isn't open yet",
+    "body": "We're still building. Enter the access password to continue.",
+    "passwordPlaceholder": "Password",
+    "error": "Incorrect password. Please try again.",
+    "submit": "Enter"
   }
 }
