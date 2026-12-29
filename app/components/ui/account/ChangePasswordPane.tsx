@@ -43,7 +43,7 @@ export function ChangePasswordPane({
 
     if (!requirements.every((r) => r.met)) {
       console.warn("[account:password] new password does not meet requirements");
-      setMsg({ text: t("errorGeneric"), ok: false });
+      setMsg({ text: tAuth("errorWeakPassword"), ok: false });
       return;
     }
     if (newPw !== confirmPw) {
@@ -54,26 +54,23 @@ export function ChangePasswordPane({
 
     setLoading(true);
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: user.email ?? "",
-      password: currentPw,
+    // Supabase's "Secure password change" setting requires the current
+    // password in updateUser() itself; a prior signInWithPassword() doesn't count.
+    const { data, error } = await supabase.auth.updateUser({
+      password: newPw,
+      current_password: currentPw,
     });
-    console.log("[account:password] reauth (signInWithPassword) result", { error: signInError });
-
-    if (signInError) {
-      console.error("[account:password] reauth with current password failed", signInError);
-      setLoading(false);
-      setMsg({ text: t("errorCurrentPassword"), ok: false });
-      return;
-    }
-
-    const { data, error } = await supabase.auth.updateUser({ password: newPw });
     setLoading(false);
     console.log("[account:password] updateUser result", { data, error });
 
     if (error) {
       console.error("[account:password] updateUser failed", error);
-      setMsg({ text: t("errorGeneric"), ok: false });
+      // Code the live project returns for a wrong (not missing) current password.
+      if (error.code === "current_password_invalid") {
+        setMsg({ text: t("errorCurrentPassword"), ok: false });
+      } else {
+        setMsg({ text: t("errorGeneric"), ok: false });
+      }
       return;
     }
 

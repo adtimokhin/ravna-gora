@@ -12,6 +12,7 @@ import { ChangePasswordPane } from "./account/ChangePasswordPane";
 import { ForgotPasswordPane } from "./account/ForgotPasswordPane";
 import { DeleteAccountPane } from "./account/DeleteAccountPane";
 import { BillingPane } from "./account/BillingPane";
+import { SetNewPasswordPane } from "./account/SetNewPasswordPane";
 
 type Section = "profile" | "email" | "password" | "forgotPassword" | "billing" | "delete";
 
@@ -19,7 +20,7 @@ export function AccountContent() {
   const t = useTranslations("account");
   const tAuth = useTranslations("auth");
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, isPasswordRecovery, clearPasswordRecovery } = useAuth();
   const [section, setSection] = useState<Section>("profile");
 
   if (authLoading) {
@@ -38,6 +39,14 @@ export function AccountContent() {
         </button>
       </div>
     );
+  }
+
+  // Arrived via a password-reset email link: skip the normal sidebar/tabs
+  // entirely and go straight to setting a new password — see
+  // SetNewPasswordPane for why this doesn't ask for the (forgotten) current
+  // password the way ChangePasswordPane does.
+  if (isPasswordRecovery) {
+    return <SetNewPasswordPane t={t} tAuth={tAuth} onComplete={clearPasswordRecovery} />;
   }
 
   const items: SidebarItem[] = [

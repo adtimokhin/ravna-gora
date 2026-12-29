@@ -199,6 +199,7 @@
     "newEmail": "New Email Address",
     "sendVerification": "Send Verification",
     "resetPassword": "Reset Password",
+    "setNewPasswordDesc": "Choose a new password for your account.",
     "billing": "Membership & Billing",
     "currentPlan": "Current Plan",
     "security": "Security",
