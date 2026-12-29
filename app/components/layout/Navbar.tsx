@@ -7,7 +7,7 @@ import NextLink from "next/link";
 import { Link, useRouter, usePathname } from "../../../i18n/navigation";
 import { useAuth } from "../providers/AuthProvider";
 import { useSiteNav } from "../providers/SiteNavProvider";
-import { applyOrder } from "../../../lib/order";
+import { applyOrder, DEFAULT_PRIMARY_ORDER } from "../../../lib/order";
 
 // The keys Site Settings' "Nav & Footer Link Order" can reorder, and where
 // each points. "home" has no desktop top-bar entry (that's the logo) but is
@@ -19,7 +19,6 @@ const PRIMARY_LINKS: Record<string, { href: string; labelKey: string; exploreLab
   newspaper: { href: "/newspaper-catalog", labelKey: "newspaper", exploreLabelKey: "exploreLinks.newspaperCatalog" },
   membership: { href: "/membership", labelKey: "membership", exploreLabelKey: "exploreLinks.membership" },
 };
-const DEFAULT_PRIMARY_ORDER = ["home", "aboutUs", "events", "newspaper", "membership"];
 
 type Locale = "en" | "sr-cyrl" | "sr-latn";
 
@@ -121,7 +120,9 @@ export function Navbar() {
     .filter((key) => key !== "home")
     .map((key) => ({ labelKey: PRIMARY_LINKS[key].labelKey, href: PRIMARY_LINKS[key].href }));
 
-  const EXPLORE_LINKS = primaryOrder.map((key) => ({
+  // The phone menu has always listed Home last (the footer lists it first), so
+  // the shared order applies to the other links and Home stays at the end here.
+  const EXPLORE_LINKS = [...primaryOrder.filter((key) => key !== "home"), "home"].map((key) => ({
     labelKey: PRIMARY_LINKS[key].exploreLabelKey,
     href: PRIMARY_LINKS[key].href,
   }));

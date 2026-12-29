@@ -1,8 +1,10 @@
+import { languagePreview } from "../languages";
 import { defineField, defineType } from "sanity";
 import { contentBlockMembers } from "./contentBlocks";
 
 // One per-language document, like homePage — the /about route itself is
-// fixed, so there's no slug here.
+// fixed, so there's no slug here. The header picture is the same in every
+// language, so it lives in aboutSettings instead.
 export const aboutPageType = defineType({
   name: "aboutPage",
   title: "About Page",
@@ -38,16 +40,11 @@ export const aboutPageType = defineType({
       type: "string",
     }),
     defineField({
-      name: "picture",
-      title: "Hero Picture",
-      type: "image",
-      options: { hotspot: true },
-    }),
-    defineField({
       name: "content",
       title: "Content",
       type: "array",
       of: contentBlockMembers,
     }),
   ],
+  preview: languagePreview("About page content"),
 });

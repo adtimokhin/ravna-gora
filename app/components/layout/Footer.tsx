@@ -42,6 +42,8 @@ const EXPLORE_LINK_DEFS: Record<string, { href: string; labelKey: string }> = {
   newspaper: { href: "/newspaper-catalog", labelKey: "links.newspaperCatalog" },
 };
 
+const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
+
 export async function Footer() {
   const t = await getTranslations("footer");
   const tCommon = await getTranslations("common");
@@ -63,10 +65,15 @@ export async function Footer() {
     href: `/history/${p.slug}`,
   }));
 
+  // Footer shows the logo up to 76px high (md:h-19); request 2x for retina.
   const logoUrl = settings?.logoLight
-    ? urlFor(settings.logoLight).width(300).auto("format").url()
+    ? urlFor(settings.logoLight).height(152).auto("format").url()
     : "/logo-text-white.svg";
-  const footerEmail = settings?.footerEmail || "contact@ravnagorachetniks.org";
+  // The Studio validates the email too; this guards values written another way.
+  const footerEmail =
+    settings?.footerEmail && EMAIL_RE.test(settings.footerEmail.trim())
+      ? settings.footerEmail.trim()
+      : "contact@ravnagorachetniks.org";
   const footerAddressLines = settings?.footerAddressLines?.length
     ? settings.footerAddressLines
     : ["1350 Woodview Drive", "Crown Point, Indiana", "46307"];

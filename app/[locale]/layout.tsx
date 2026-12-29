@@ -31,7 +31,8 @@ export default async function LocaleLayout({
   ]);
   // Nav label: the editor-set short label, else the article title.
   const historyLinks = historyPages.map((p) => ({ title: p.navLabel || toTitleCase(p.title), href: `/history/${p.slug}` }));
-  const logoUrl = settings?.logoDark ? urlFor(settings.logoDark).width(200).auto("format").url() : undefined;
+  // Navbar shows the logo up to 101px high; request 2x for sharp retina rendering.
+  const logoUrl = settings?.logoDark ? urlFor(settings.logoDark).height(202).auto("format").url() : undefined;
 
   return (
     <NextIntlClientProvider messages={messages}>

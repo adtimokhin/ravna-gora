@@ -145,27 +145,40 @@ Every page except `/newspaper/[slug]` and `/studio` wraps content in `<Navbar />
 
 Open the embedded Sanity Studio at `http://localhost:3000/studio` (or the production URL) to manage content. Nearly all text and images on the site are editable there — if Sanity is unreachable or a field is left blank, the site falls back to the copy in `messages/*.json` / local images, so editing can never break the live site.
 
+### Studio layout (for editors)
+
+The sidebar has one folder per page, then **Settings** for site-wide things. Every text, picture and order list is editable in exactly one place:
+
+```
+Home        Page content (one per language) · Other texts (per language) · Section order (all languages)
+About       Page content (one per language) · Header picture (all languages)
+Events      Events · Events page texts (per language) · Header picture & events order (all languages)
+History     History articles · History page texts (per language) · Header picture & articles order (all languages)
+Newspaper   Texts (per language: archive page + issue reader) · Archive header picture (all languages)
+            (newspaper issues themselves are managed in the website's admin dashboard)
+Membership  Texts (per language: plans, current member, thank-you page) · Header picture (all languages)
+Donate      Texts (per language: donate page, thank-you page) · Header picture & suggested amounts (all languages)
+──────────
+Settings
+  Site identity      Site name & description (per language) · Logos, browser icon & share picture (all languages)
+  Menu & footer      Menu & footer texts (per language) · Menu order & contact details (all languages)
+  Sign-in & account  Texts (per language: sign in & sign up, my account)
+  General            Texts (per language: shared labels, site password page, anything new)
+```
+
+- **Texts** — each field shows the default English text as a hint; leave a field empty to use the default. Text with a `{something}` placeholder (e.g. `{number}`) must keep it exactly, and `{`/`}` must balance — otherwise the Studio shows an error and the site ignores the edit and keeps the default.
+- **Page bodies** (About, each event, each history article) — the `content` field is a list of blocks (heading, paragraph, quote, one picture, two pictures) you can add, remove, edit and drag to reorder.
+- **Order lists** — drag to reorder. Anything not in the list (e.g. a newly published article) still shows, after the listed ones.
+- **A history article's short name in the History menu** — its `Nav label` field (empty = the article title).
+- Prices shown in membership text are just labels — the amount charged is configured in Stripe. Suggested donation amounts are only buttons; the donor confirms the amount on Stripe.
+
 ### Schema types
 
 | Type | Purpose |
 |---|---|
-| `homePage` | Singleton — drives the landing page (hero, welcome quote, latest issue, about, membership, chapters) |
-| `aboutPage` | Per-language — About page hero + body (rich content blocks) |
-| `event` | Per-language — event listing, cover image, card preview, rich content |
-| `historyPage` | Per-language — history article, cover image, rich content |
-| `siteText` | Per-language — every other string on the site, one field per `messages/en.json` key |
-| `siteSettings` | Singleton — logos, site icon, hero images, share image, footer contact info, donation preset amounts, and section/nav/history/event ordering |
-
-### Editing content (for editors)
-
-- **Any text label or sentence** (nav links, buttons, headings not covered below) — edit it in **Site Text**, in the tab matching the page it's on. It's grouped by section so you don't need to know the underlying key names. Text with a `{something}` placeholder (e.g. `{number}`) must keep that placeholder somewhere in your edit, or the edit is ignored and the original text is shown instead.
-- **The About page, an event, or a history article's body** — edit the document directly (**About Page**, **Events**, **History**); its `content` field is a list of blocks (heading, paragraph, quote, one picture, two pictures) you can add, remove, edit, and drag to reorder.
-- **Logos, the browser-tab icon, hero images, the social-share image, the footer email/address, or the suggested donation amounts** — edit the single **Site Settings** document.
-- **The site title and description shown in search results / browser tabs** — **Site Text**, `Common` tab (one per language).
-- **A history article's short name in the nav/footer History menu** — its `Nav label` field (blank = the article title).
-- **The order of history articles or events** — in **Site Settings**, drag entries in `History Order` / `Events Order`. Anything not added to the list still shows, just after the ones you've ordered.
-- **The order of home page sections, or the primary nav links** — in **Site Settings**, drag entries in `Section Order` / `Primary Nav Order`.
-- Prices shown in membership/donation text are just copy — the actual amount charged is configured in Stripe, not here. Suggested donation amounts are only buttons; the donor still confirms the amount on Stripe.
+| `homePage`, `aboutPage`, `event`, `historyPage` | Per-language page content (plugin-linked translations) |
+| `homeText`, `eventsText`, `historyText`, `newspaperText`, `membershipText`, `donateText`, `siteIdentityText`, `menuFooterText`, `accountText`, `generalText` | Per-language text documents (id `<type>-<locale>`), fields generated from `messages/en.json` — see `TEXT_SECTIONS` in `lib/siteText.ts` |
+| `homeSettings`, `aboutSettings`, `eventsSettings`, `historySettings`, `newspaperSettings`, `membershipSettings`, `donateSettings`, `siteIdentity`, `menuFooterSettings` | All-language singletons (id = type name): pictures, order lists, amounts, contact |
 
 ### Content blocks
 
@@ -181,7 +194,7 @@ Open the embedded Sanity Studio at `http://localhost:3000/studio` (or the produc
 
 To add a new block type: add it to the schema, the union type in `ContentBlocks.tsx`, the `renderBlock` switch, and a new component in `app/components/ui/`.
 
-Pages that read from Sanity use `export const revalidate = 60` (ISR, 60-second TTL).
+Pages render per request; Sanity reads go through the CDN, so a published edit shows up within about a minute.
 
 ---
 
@@ -205,7 +218,7 @@ Three locales are supported: English (`en`), Serbian Cyrillic (`sr-cyrl`), Serbi
 
 The default locale is `en`. All routes are prefixed with the locale (e.g. `/en/events`, `/sr-cyrl/events`). The next-intl middleware handles locale detection and routing (see `proxy.ts`).
 
-Translation strings live in `messages/*.json` and are the fallback for every locale. A `siteText` document per locale (edited in Studio) can override any individual string — see "Editing content" above. The Navbar language toggle moves between locales on the current route.
+Translation strings live in `messages/*.json` and are the fallback for every locale. The per-language text documents in Studio can override any individual string — see "Studio layout" above. The Navbar language toggle moves between locales on the current route.
 
 ---
 

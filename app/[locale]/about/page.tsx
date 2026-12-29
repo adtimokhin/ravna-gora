@@ -6,7 +6,8 @@ import { ParagraphView } from "../../components/ui/ParagraphView";
 import { QuoteView }     from "../../components/ui/QuoteView";
 import { ContentBlocks, type ContentBlock } from "../../components/content/ContentBlocks";
 import { client } from "../../../sanity/lib/client";
-import { urlFor, type SanityImage } from "../../../sanity/lib/image";
+import { urlFor } from "../../../sanity/lib/image";
+import { getSiteSettings } from "../../../lib/content";
 
 export const revalidate = 60;
 
@@ -23,7 +24,6 @@ type AboutPageDoc = {
   heroSubtitle?: string;
   heroImageAlt?: string;
   heroCaption?: string;
-  picture?: SanityImage | null;
   content?: ContentBlock[];
 };
 
@@ -33,7 +33,7 @@ async function getAboutPage(locale: string): Promise<AboutPageDoc | null> {
   try {
     return await client.fetch(
       `*[_type == "aboutPage" && (language == $locale || (!defined(language) && $locale == "en"))][0]{
-        heroTitle, heroSubtitle, heroImageAlt, heroCaption, picture, content
+        heroTitle, heroSubtitle, heroImageAlt, heroCaption, content
       }`,
       { locale }
     );
@@ -49,13 +49,15 @@ export default async function AboutPage({
 }) {
   const { locale } = await params;
   const t = await getTranslations("about");
-  const aboutPage = await getAboutPage(locale);
+  const [aboutPage, settings] = await Promise.all([getAboutPage(locale), getSiteSettings()]);
 
   const heroTitle = aboutPage?.heroTitle ?? t("heroTitle");
   const heroSubtitle = aboutPage?.heroSubtitle ?? t("heroSubtitle");
   const heroImageAlt = aboutPage?.heroImageAlt ?? t("heroImageAlt");
   const heroCaption = aboutPage?.heroCaption ?? t("heroCaption");
-  const heroImageUrl = aboutPage?.picture ? urlFor(aboutPage.picture).width(1512).auto("format").url() : A.hero;
+  const heroImageUrl = settings?.heroImages?.about
+    ? urlFor(settings.heroImages.about).width(1512).auto("format").url()
+    : A.hero;
   const hasContentBlocks = Boolean(aboutPage?.content && aboutPage.content.length > 0);
 
   // function PhotoGrid() {
@@ -103,7 +105,7 @@ export default async function AboutPage({
     return (
       <ContentPageLayout hero={hero}>
         <div className="py-[var(--space-10)] pb-[var(--space-8)]">
-          <ContentBlocks blocks={aboutPage!.content!} />
+          <ContentBlocks blocks={aboutPage!.content!} variant="about" />
         </div>
       </ContentPageLayout>
     );

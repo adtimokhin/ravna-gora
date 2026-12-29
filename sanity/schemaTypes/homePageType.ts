@@ -1,3 +1,4 @@
+import { languagePreview } from "../languages";
 import { defineArrayMember, defineField, defineType } from "sanity";
 
 export const homePageType = defineType({
@@ -176,4 +177,5 @@ export const homePageType = defineType({
       ],
     }),
   ],
+  preview: languagePreview("Home page content"),
 });

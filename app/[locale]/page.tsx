@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { getTranslations } from "next-intl/server";
 import { Navbar } from "../components/layout/Navbar";
 import { Footer } from "../components/layout/Footer";
@@ -11,9 +12,8 @@ import { MembershipSection } from "../components/ui/MembershipSection";
 import { client } from "../../sanity/lib/client";
 import { urlFor, type SanityImage } from "../../sanity/lib/image";
 import { getOrderedHistoryPages, getSiteSettings } from "../../lib/content";
-import { applyOrder } from "../../lib/order";
+import { applyOrder, DEFAULT_SECTION_ORDER } from "../../lib/order";
 
-const DEFAULT_SECTION_ORDER = ["welcomeQuote", "latestIssue", "about", "recentHistory", "chapters", "membership"];
 
 export const revalidate = 60;
 
@@ -167,7 +167,7 @@ export default async function Home({
           {/* ── All content sections ── */}
           <div className="flex flex-col gap-[var(--space-10)]">
             {sectionOrder.map((key) => (
-              <div key={key}>{sections[key]}</div>
+              <Fragment key={key}>{sections[key]}</Fragment>
             ))}
           </div>
         </div>

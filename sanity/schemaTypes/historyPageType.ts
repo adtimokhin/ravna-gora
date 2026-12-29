@@ -1,3 +1,4 @@
+import { languagePreview } from "../languages";
 import { defineField, defineType } from "sanity";
 import { slugIsUniquePerLanguage } from "../lib/slugIsUniquePerLanguage";
 import { contentBlockMembers } from "./contentBlocks";
@@ -60,4 +61,5 @@ export const historyPageType = defineType({
       of: contentBlockMembers,
     }),
   ],
+  preview: languagePreview("History article", "title", "picture"),
 });

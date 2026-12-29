@@ -27,3 +27,8 @@ export function applyOrder<T>(items: T[], order: string[] | undefined | null, ke
 
   return result;
 }
+
+// Today's default orders. The app renders these when the Sanity order field is
+// unset, and the seed writes them, so a seeded list starts out identical.
+export const DEFAULT_SECTION_ORDER = ["welcomeQuote", "latestIssue", "about", "recentHistory", "chapters", "membership"];
+export const DEFAULT_PRIMARY_ORDER = ["home", "aboutUs", "events", "newspaper", "membership"];

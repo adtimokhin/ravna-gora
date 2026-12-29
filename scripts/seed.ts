@@ -1,7 +1,7 @@
-// Seeds the new CMS documents (Site Settings, Site Text x3, About Page x3,
-// History nav labels)
-// from messages/*.json and the current /public images, linked as
-// translations the same way existing event/historyPage/homePage docs are.
+// Seeds the CMS documents from messages/*.json and the current /public
+// images: the all-language settings singletons (pictures, order lists,
+// amounts, contact), the per-page/settings text documents (one per language),
+// the About Page (one per language) and the History articles' nav labels.
 //
 // Safe by construction:
 //   - never overwrites: new docs use createIfNotExists, new fields on
@@ -17,7 +17,8 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { getCliClient } from "sanity/cli";
-import { buildFieldRegistry, getValueAtPath, type MessagesTree } from "../lib/siteText.ts";
+import { TEXT_SECTIONS, buildFieldRegistry, fieldsBySection, getValueAtPath, type MessagesTree } from "../lib/siteText.ts";
+import { DEFAULT_PRIMARY_ORDER, DEFAULT_SECTION_ORDER } from "../lib/order.ts";
 import messagesEn from "../messages/en.json" with { type: "json" };
 import messagesSrCyrl from "../messages/sr-cyrl.json" with { type: "json" };
 import messagesSrLatn from "../messages/sr-latn.json" with { type: "json" };
@@ -126,87 +127,88 @@ async function reportOrPatch(type: string, id: string, missing: Record<string, u
 
 const DEFAULT_DONATION_PRESETS = [10, 25, 50, 100];
 
-// ---------------------------------------------------------------------------
-// 1. Site Settings (global singleton)
-// ---------------------------------------------------------------------------
-async function seedSiteSettings() {
-  const id = "siteSettings";
+// Creates a fixed-id document with every field, or fills just the fields that
+// are still missing on an existing one. Values are lazy so an image is only
+// uploaded (and a reference list only queried) when it's actually needed.
+type Lazy = () => unknown | Promise<unknown>;
+async function seedFixedDoc(type: string, id: string, fields: Record<string, Lazy>, extra: Record<string, unknown> = {}) {
   const existing = await client.getDocument(id);
-
-  if (!existing) {
-    const doc = {
-      _id: id,
-      _type: "siteSettings",
-      logoDark: await imageField("logo-black.svg"),
-      logoLight: await imageField("logo-text-white.svg"),
-      shareImage: await imageField("opengraph.png"),
-      heroImages: {
-        events: await imageField("images/events-original/1512.avif"),
-        history: await imageField("images/landing-hero-original/1512.avif"),
-        membership: await imageField("images/about-us-section-original/1512.avif"),
-        donate: await imageField("images/about-us-section-original/1512.avif"),
-        newspaperCatalog: await imageField("images/landing-hero-original/1512.avif"),
-      },
-      siteIcon: await imageField("icon.png"),
-      donationPresetAmounts: DEFAULT_DONATION_PRESETS,
-      footerEmail: "contact@ravnagorachetniks.org",
-      footerAddressLines: ["1350 Woodview Drive", "Crown Point, Indiana", "46307"],
-      // Order fields are intentionally left unset: the app's own default
-      // order already equals today's order, so there's nothing to seed.
-    };
-    if (dryRun) {
-      console.log(`[dry-run] create siteSettings "${id}" (images, icon, footer contact, donation presets)`);
-    } else {
-      await client.createIfNotExists(doc);
-      console.log(`✓ siteSettings "${id}" created (or already existed)`);
-    }
+  const wanted = existing ? Object.keys(fields).filter((name) => existing[name] == null) : Object.keys(fields);
+  const values: Record<string, unknown> = {};
+  for (const name of wanted) {
+    const value = await fields[name]();
+    if (value != null) values[name] = value;
+  }
+  if (existing) return reportOrPatch(type, id, values);
+  if (dryRun) {
+    console.log(`[dry-run] create ${type} "${id}" (${Object.keys(values).length} fields: ${Object.keys(values).join(", ")})`);
     return;
   }
+  await client.createIfNotExists({ _id: id, _type: type, ...extra, ...values });
+  console.log(`✓ ${type} "${id}" created (or already existed)`);
+}
 
-  // Existing doc — only fill fields that are still unset, never touch the rest.
-  const missing: Record<string, unknown> = {};
-  if (!existing.footerEmail) missing.footerEmail = "contact@ravnagorachetniks.org";
-  if (!existing.footerAddressLines) missing.footerAddressLines = ["1350 Woodview Drive", "Crown Point, Indiana", "46307"];
-  if (!existing.siteIcon) missing.siteIcon = await imageField("icon.png");
-  if (!existing.donationPresetAmounts) missing.donationPresetAmounts = DEFAULT_DONATION_PRESETS;
-  await reportOrPatch("siteSettings", id, missing);
+// Order lists reference the English documents, in today's default order
+// (the same queries lib/content.ts orders by when the list is unset).
+async function englishRefs(groq: string) {
+  const ids = await client.fetch<string[]>(groq);
+  return ids.map((id) => ({ _key: key(), _type: "reference", _ref: id }));
+}
+const PUBLISHED_EN = `!(_id in path("drafts.**")) && !(_id in path("versions.**")) && (language == "en" || !defined(language))`;
+
+// ---------------------------------------------------------------------------
+// 1. Settings singletons (all languages; _id = type name)
+// ---------------------------------------------------------------------------
+async function seedSettings() {
+  const hero = (p: string) => () => imageField(p);
+  await seedFixedDoc("siteIdentity", "siteIdentity", {
+    logoDark: () => imageField("logo-black.svg"),
+    logoLight: () => imageField("logo-text-white.svg"),
+    siteIcon: () => imageField("icon.png"),
+    shareImage: () => imageField("opengraph.png"),
+  });
+  await seedFixedDoc("menuFooterSettings", "menuFooterSettings", {
+    primaryNavOrder: () => DEFAULT_PRIMARY_ORDER,
+    footerEmail: () => "contact@ravnagorachetniks.org",
+    footerAddressLines: () => ["1350 Woodview Drive", "Crown Point, Indiana", "46307"],
+  });
+  await seedFixedDoc("homeSettings", "homeSettings", { sectionOrder: () => DEFAULT_SECTION_ORDER });
+  await seedFixedDoc("aboutSettings", "aboutSettings", { heroImage: hero("images/about-us-section-original/1512.avif") });
+  await seedFixedDoc("eventsSettings", "eventsSettings", {
+    heroImage: hero("images/events-original/1512.avif"),
+    eventsOrder: () => englishRefs(`*[_type == "event" && defined(card) && ${PUBLISHED_EN}] | order(_createdAt desc)._id`),
+  });
+  await seedFixedDoc("historySettings", "historySettings", {
+    heroImage: hero("images/landing-hero-original/1512.avif"),
+    historyOrder: () =>
+      englishRefs(`*[_type == "historyPage" && defined(added_at) && ${PUBLISHED_EN}] | order(added_at desc)._id`),
+  });
+  await seedFixedDoc("newspaperSettings", "newspaperSettings", { heroImage: hero("images/landing-hero-original/1512.avif") });
+  await seedFixedDoc("membershipSettings", "membershipSettings", {
+    heroImage: hero("images/about-us-section-original/1512.avif"),
+  });
+  await seedFixedDoc("donateSettings", "donateSettings", {
+    heroImage: hero("images/about-us-section-original/1512.avif"),
+    donationPresetAmounts: () => DEFAULT_DONATION_PRESETS,
+  });
 }
 
 // ---------------------------------------------------------------------------
-// 2. Site Text (one per language, fields generated from messages/en.json)
+// 2. Text documents (one per section and language, fields generated from
+//    messages/en.json, values from that language's messages file)
 // ---------------------------------------------------------------------------
-async function seedSiteText() {
-  const registry = buildFieldRegistry(MESSAGES.en);
-  const idsByLocale = {} as Record<Locale, string>;
-
-  for (const locale of LOCALES) {
-    const id = `siteText-${locale}`;
-    idsByLocale[locale] = id;
-    const existing = await client.getDocument(id);
-    const fields: Record<string, string | string[]> = {};
-    for (const field of registry) {
-      const value = getValueAtPath(MESSAGES[locale], field.path);
-      if (value !== undefined) fields[field.flatName] = value;
-    }
-
-    if (!existing) {
-      if (dryRun) {
-        console.log(`[dry-run] create siteText "${id}" (${Object.keys(fields).length} fields)`);
-      } else {
-        await client.createIfNotExists({ _id: id, _type: "siteText", language: locale, ...fields });
-        console.log(`✓ siteText "${id}" created (or already existed)`);
+async function seedTexts() {
+  const bySection = fieldsBySection(buildFieldRegistry(MESSAGES.en));
+  for (const section of TEXT_SECTIONS) {
+    for (const locale of LOCALES) {
+      const fields: Record<string, Lazy> = {};
+      for (const field of bySection[section.type]) {
+        const value = getValueAtPath(MESSAGES[locale], field.path);
+        if (value !== undefined) fields[field.flatName] = () => value;
       }
-      continue;
+      await seedFixedDoc(section.type, `${section.type}-${locale}`, fields);
     }
-
-    const missing: Record<string, string | string[]> = {};
-    for (const [name, value] of Object.entries(fields)) {
-      if (existing[name] == null) missing[name] = value;
-    }
-    await reportOrPatch("siteText", id, missing);
   }
-
-  await linkTranslations("translation-metadata-siteText", "siteText", idsByLocale);
 }
 
 // ---------------------------------------------------------------------------
@@ -270,7 +272,6 @@ async function seedAboutPage() {
           heroSubtitle: about.heroSubtitle,
           heroImageAlt: about.heroImageAlt,
           heroCaption: about.heroCaption,
-          picture: await imageField("images/about-us-section-original/1512.avif"),
           content: buildAboutContent(MESSAGES[locale]),
         });
         console.log(`✓ aboutPage "${id}" created (or already existed)`);
@@ -318,8 +319,8 @@ async function seedHistoryNavLabels() {
 }
 
 async function main() {
-  await seedSiteSettings();
-  await seedSiteText();
+  await seedSettings();
+  await seedTexts();
   await seedAboutPage();
   await seedHistoryNavLabels();
   console.log(dryRun ? "\n[dry-run] done — nothing was written." : "\nDone.");

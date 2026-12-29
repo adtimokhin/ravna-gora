@@ -34,13 +34,15 @@ function renderBlock(block: ContentBlock) {
 }
 
 // Returns the CSS gap to place above `curr` given the block that precedes it.
-function gapAbove(prev: ContentBlock, curr: ContentBlock): string {
-  if (prev._type === "sectionTitle") return "var(--space-text-tp)";
+// "about" reproduces the About page's original hand-built spacing: everything
+// in a section is space-text-tp apart, consecutive paragraphs space-text-p.
+function gapAbove(prev: ContentBlock, curr: ContentBlock, variant: "article" | "about"): string {
   if (prev._type === "paragraph" && curr._type === "paragraph") return "var(--space-text-p)";
+  if (prev._type === "sectionTitle" || variant === "about") return "var(--space-text-tp)";
   return "var(--space-big)";
 }
 
-export function ContentBlocks({ blocks }: { blocks: ContentBlock[] }) {
+export function ContentBlocks({ blocks, variant = "article" }: { blocks: ContentBlock[]; variant?: "article" | "about" }) {
   // Split into sections; a new section begins at each sectionTitle.
   const sections: ContentBlock[][] = [];
   let current: ContentBlock[] = [];
@@ -55,13 +57,13 @@ export function ContentBlocks({ blocks }: { blocks: ContentBlock[] }) {
   if (current.length > 0) sections.push(current);
 
   return (
-    <div className="flex flex-col gap-[var(--space-9)]">
+    <div className={variant === "about" ? "flex flex-col gap-[var(--space-10)]" : "flex flex-col gap-[var(--space-9)]"}>
       {sections.map((section) => (
         <div key={section[0]._key}>
           {section.map((block, i) => (
             <div
               key={block._key}
-              style={i > 0 ? { marginTop: gapAbove(section[i - 1], block) } : undefined}
+              style={i > 0 ? { marginTop: gapAbove(section[i - 1], block, variant) } : undefined}
             >
               {renderBlock(block)}
             </div>
