@@ -168,7 +168,7 @@ Settings
 
 - **Texts** — each field shows the default English text as a hint; leave a field empty to use the default. Text with a `{something}` placeholder (e.g. `{number}`) must keep it exactly, and `{`/`}` must balance — otherwise the Studio shows an error and the site ignores the edit and keeps the default.
 - **Page bodies** (About, each event, each history article) — the `content` field is a list of blocks (heading, paragraph, quote, one picture, two pictures) you can add, remove, edit and drag to reorder.
-- **Order lists** — drag to reorder. Anything not in the list (e.g. a newly published article) still shows, after the listed ones.
+- **Order lists** — drag to reorder. Anything not in the list still shows: a newly published event or history article appears first (newest first), above the listed ones; a home section or menu link left out appears after them. Deleting a listed event or article is fine — its entry is just skipped.
 - **A history article's short name in the History menu** — its `Nav label` field (empty = the article title).
 - Prices shown in membership text are just labels — the amount charged is configured in Stripe. Suggested donation amounts are only buttons; the donor confirms the amount on Stripe.
 

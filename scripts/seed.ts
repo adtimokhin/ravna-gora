@@ -152,7 +152,7 @@ async function seedFixedDoc(type: string, id: string, fields: Record<string, Laz
 // (the same queries lib/content.ts orders by when the list is unset).
 async function englishRefs(groq: string) {
   const ids = await client.fetch<string[]>(groq);
-  return ids.map((id) => ({ _key: key(), _type: "reference", _ref: id }));
+  return ids.map((id) => ({ _key: key(), _type: "reference", _ref: id, _weak: true })); // weak: listed docs stay deletable
 }
 const PUBLISHED_EN = `!(_id in path("drafts.**")) && !(_id in path("versions.**")) && (language == "en" || !defined(language))`;
 

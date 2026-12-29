@@ -74,7 +74,7 @@ export async function getOrderedHistoryPages(locale: string): Promise<OrderedHis
       .catch((): OrderedHistoryPage[] => []),
   ]);
   const order = (orderSlugs ?? []).filter((s): s is string => Boolean(s));
-  return applyOrder(pages, order, (p) => p.slug);
+  return applyOrder(pages, order, (p) => p.slug, "first");
 }
 
 export type OrderedEvent = {
@@ -99,5 +99,5 @@ export async function getOrderedEvents(locale: string): Promise<OrderedEvent[]> 
       .catch((): OrderedEvent[] => []),
   ]);
   const order = (orderSlugs ?? []).filter((s): s is string => Boolean(s));
-  return applyOrder(events, order, (e) => e.slug);
+  return applyOrder(events, order, (e) => e.slug, "first");
 }

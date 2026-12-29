@@ -25,6 +25,7 @@ const heroImage = defineField({
   options: { hotspot: true },
 });
 // Order lists point at the English documents; the order applies to every language (slugs are shared).
+// Weak references, so an editor can still delete a listed event/article (a dangling entry is skipped).
 const ENGLISH_ONLY = { filter: '!defined(language) || language == "en"' };
 
 const PAGE_ORDER_OPTIONS = {
@@ -65,9 +66,9 @@ export const settingsTypes = [
     defineField({
       name: "eventsOrder",
       title: "Events order",
-      description: "Drag to reorder the events list. A new event not added here still shows, after these.",
+      description: "Drag to reorder the events list. A newly published event that isn't in this list yet shows first (newest first), above these.",
       type: "array",
-      of: [defineArrayMember({ type: "reference", to: [{ type: "event" }], options: ENGLISH_ONLY })],
+      of: [defineArrayMember({ type: "reference", to: [{ type: "event" }], weak: true, options: ENGLISH_ONLY })],
       validation: (r) => r.unique(),
     }),
   ]),
@@ -77,9 +78,9 @@ export const settingsTypes = [
       name: "historyOrder",
       title: "History articles order",
       description:
-        "Drag to reorder. Used by the History page, the home page's history section, and the History menu in the header and footer. A new article not added here still shows, after these.",
+        "Drag to reorder. Used by the History page, the home page's history section, and the History menu in the header and footer. A newly published article that isn't in this list yet shows first (newest first), above these.",
       type: "array",
-      of: [defineArrayMember({ type: "reference", to: [{ type: "historyPage" }], options: ENGLISH_ONLY })],
+      of: [defineArrayMember({ type: "reference", to: [{ type: "historyPage" }], weak: true, options: ENGLISH_ONLY })],
       validation: (r) => r.unique(),
     }),
   ]),

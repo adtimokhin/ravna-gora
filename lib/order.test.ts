@@ -29,3 +29,10 @@ test("unknown keys in order are ignored", () => {
 test("empty items list returns empty", () => {
   assert.deepEqual(applyOrder([], ["a", "b"], k), []);
 });
+
+test('unlisted: "first" puts unlisted items before the listed ones, in original (newest-first) order', () => {
+  // items = newest first; "a" and "b" were published after the list was set.
+  assert.deepEqual(applyOrder(items, ["d", "c"], k, "first").map(k), ["a", "b", "d", "c"]);
+  assert.deepEqual(applyOrder(items, undefined, k, "first").map(k), ["a", "b", "c", "d"]);
+  assert.deepEqual(applyOrder(items, ["b", "b", "ghost"], k, "first").map(k), ["a", "c", "d", "b"]);
+});

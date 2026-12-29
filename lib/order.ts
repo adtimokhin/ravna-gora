@@ -3,9 +3,17 @@
 // missing (not set yet), contain duplicates, or omit items — this always
 // produces a safe, complete ordering so nothing can vanish from the site.
 //
-// Rule: known keys from `order` come first (in that order, de-duplicated),
-// then every item NOT mentioned in `order` follows, in its original position.
-export function applyOrder<T>(items: T[], order: string[] | undefined | null, keyFn: (item: T) => string): T[] {
+// Rule: known keys from `order` keep that order (de-duplicated); every item NOT
+// mentioned in `order` keeps its original position relative to the others and
+// goes after the listed ones — or before them with `unlisted: "first"`, which
+// events and history use so a newly published item (the queries return newest
+// first) still shows first, as it did before the lists existed.
+export function applyOrder<T>(
+  items: T[],
+  order: string[] | undefined | null,
+  keyFn: (item: T) => string,
+  unlisted: "first" | "last" = "last"
+): T[] {
   const byKey = new Map(items.map((item) => [keyFn(item), item]));
   const seen = new Set<string>();
   const result: T[] = [];
@@ -18,14 +26,15 @@ export function applyOrder<T>(items: T[], order: string[] | undefined | null, ke
     result.push(item);
   }
 
+  const rest: T[] = [];
   for (const item of items) {
     const key = keyFn(item);
     if (seen.has(key)) continue;
     seen.add(key);
-    result.push(item);
+    rest.push(item);
   }
 
-  return result;
+  return unlisted === "first" ? [...rest, ...result] : [...result, ...rest];
 }
 
 // Today's default orders. The app renders these when the Sanity order field is
