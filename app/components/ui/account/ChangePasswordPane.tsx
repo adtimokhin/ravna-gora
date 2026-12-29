@@ -43,7 +43,7 @@ export function ChangePasswordPane({
 
     if (!requirements.every((r) => r.met)) {
       console.warn("[account:password] new password does not meet requirements");
-      setMsg({ text: t("errorGeneric"), ok: false });
+      setMsg({ text: tAuth("errorWeakPassword"), ok: false });
       return;
     }
     if (newPw !== confirmPw) {
