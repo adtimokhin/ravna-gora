@@ -199,6 +199,7 @@
     "newEmail": "Нова имејл адреса",
     "sendVerification": "Пошаљи потврду",
     "resetPassword": "Ресетујте лозинку",
+    "setNewPasswordDesc": "Изаберите нову лозинку за свој налог.",
     "billing": "Чланство и наплата",
     "currentPlan": "Тренутни план",
     "security": "Безбедност",
