@@ -8,13 +8,17 @@ import { Link } from "../../../i18n/navigation";
 import { workerFetch } from "../../../lib/workerApi";
 import { Message } from "./account/shared";
 
-const QUICK_DONATION_AMOUNTS = ["$10", "$25", "$50", "$100"];
+const DEFAULT_PRESET_AMOUNTS = [10, 25, 50, 100];
 
 // One-time donation. Like membership checkout, the Worker owns the Stripe
 // object (a hosted Checkout Session in `payment` mode) and returns a URL to
 // redirect the browser to — the amount is validated server-side.
-export function DonateForm() {
+// `presetAmounts` come from Site Settings (whole dollars); the Worker still
+// validates whatever amount is submitted.
+export function DonateForm({ presetAmounts }: { presetAmounts?: number[] }) {
   const t = useTranslations("membership");
+  const validPresets = presetAmounts?.filter((n) => Number.isInteger(n) && n > 0);
+  const quickAmounts = (validPresets?.length ? validPresets : DEFAULT_PRESET_AMOUNTS).map((n) => `$${n}`);
   const { user, session, loading: authLoading } = useAuth();
   const { showError } = useDialog();
 
@@ -90,7 +94,7 @@ export function DonateForm() {
           <div className="flex flex-col gap-3">
             <p className="type-label text-gray-2">{t("chooseAmountLabel")}</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {QUICK_DONATION_AMOUNTS.map((amt) => {
+              {quickAmounts.map((amt) => {
                 const active = preset === amt;
                 return (
                   <button

@@ -1,4 +1,5 @@
-// Seeds the new CMS documents (Site Settings, Site Text x3, About Page x3)
+// Seeds the new CMS documents (Site Settings, Site Text x3, About Page x3,
+// History nav labels)
 // from messages/*.json and the current /public images, linked as
 // translations the same way existing event/historyPage/homePage docs are.
 //
@@ -123,6 +124,8 @@ async function reportOrPatch(type: string, id: string, missing: Record<string, u
   }
 }
 
+const DEFAULT_DONATION_PRESETS = [10, 25, 50, 100];
+
 // ---------------------------------------------------------------------------
 // 1. Site Settings (global singleton)
 // ---------------------------------------------------------------------------
@@ -144,16 +147,15 @@ async function seedSiteSettings() {
         donate: await imageField("images/about-us-section-original/1512.avif"),
         newspaperCatalog: await imageField("images/landing-hero-original/1512.avif"),
       },
-      siteTitle: "The Movement of Serbian Chetniks Ravne Gore",
-      siteDescription:
-        "Official website of the Movement of Serbian Chetniks Ravne Gore — USA Chapter. Preserving the Ravna Gora ideals and the legacy of those who fought for the Serbian people.",
+      siteIcon: await imageField("icon.png"),
+      donationPresetAmounts: DEFAULT_DONATION_PRESETS,
       footerEmail: "contact@ravnagorachetniks.org",
       footerAddressLines: ["1350 Woodview Drive", "Crown Point, Indiana", "46307"],
       // Order fields are intentionally left unset: the app's own default
       // order already equals today's order, so there's nothing to seed.
     };
     if (dryRun) {
-      console.log(`[dry-run] create siteSettings "${id}" (images, title, footer contact)`);
+      console.log(`[dry-run] create siteSettings "${id}" (images, icon, footer contact, donation presets)`);
     } else {
       await client.createIfNotExists(doc);
       console.log(`✓ siteSettings "${id}" created (or already existed)`);
@@ -162,25 +164,12 @@ async function seedSiteSettings() {
   }
 
   // Existing doc — only fill fields that are still unset, never touch the rest.
-  const patch = client.patch(id);
-  let changed = false;
-  const setIfMissing: Record<string, unknown> = {};
-  if (!existing.footerEmail) {
-    setIfMissing.footerEmail = "contact@ravnagorachetniks.org";
-    changed = true;
-  }
-  if (!existing.footerAddressLines) {
-    setIfMissing.footerAddressLines = ["1350 Woodview Drive", "Crown Point, Indiana", "46307"];
-    changed = true;
-  }
-  if (!changed) {
-    console.log(`= siteSettings "${id}" already exists, skipped (nothing missing)`);
-  } else if (dryRun) {
-    console.log(`[dry-run] siteSettings "${id}" exists — fields to be set because missing: ${Object.keys(setIfMissing).join(", ")}`);
-  } else {
-    await patch.setIfMissing(setIfMissing).commit();
-    console.log(`✓ siteSettings "${id}" — filled missing fields: ${Object.keys(setIfMissing).join(", ")}`);
-  }
+  const missing: Record<string, unknown> = {};
+  if (!existing.footerEmail) missing.footerEmail = "contact@ravnagorachetniks.org";
+  if (!existing.footerAddressLines) missing.footerAddressLines = ["1350 Woodview Drive", "Crown Point, Indiana", "46307"];
+  if (!existing.siteIcon) missing.siteIcon = await imageField("icon.png");
+  if (!existing.donationPresetAmounts) missing.donationPresetAmounts = DEFAULT_DONATION_PRESETS;
+  await reportOrPatch("siteSettings", id, missing);
 }
 
 // ---------------------------------------------------------------------------
@@ -301,10 +290,38 @@ async function seedAboutPage() {
   await linkTranslations("translation-metadata-aboutPage", "aboutPage", idsByLocale);
 }
 
+// ---------------------------------------------------------------------------
+// 4. History page nav labels — the short names the nav/footer History menu
+//    used to hardcode per slug (messages nav.historyLinks.*).
+// ---------------------------------------------------------------------------
+const HISTORY_NAV_LABEL_KEY_BY_SLUG: Record<string, string> = {
+  "serbian-national-movement-in-serbia": "movementInSerbia",
+  "foreign-testimonies-about-chetniks-and-general-mihalovic": "testimonies",
+  "serbian-national-movement-outside-of-serbia": "movementOutsideSerbia",
+  "symbols-and-traditions": "symbolsAndTraditions",
+  "celebrations-and-commemorations": "celebrations",
+};
+
+async function seedHistoryNavLabels() {
+  const pages = await client.fetch<{ _id: string; language?: string; slug?: string; navLabel?: string }[]>(
+    `*[_type == "historyPage" && !(_id in path("versions.**"))]{ _id, language, "slug": slug.current, navLabel }`
+  );
+  for (const page of pages) {
+    const labelKey = page.slug ? HISTORY_NAV_LABEL_KEY_BY_SLUG[page.slug] : undefined;
+    const locale = (LOCALES as readonly string[]).includes(page.language ?? "") ? (page.language as Locale) : "en";
+    const label = labelKey
+      ? ((MESSAGES[locale].nav as MessagesTree).historyLinks as Record<string, string>)[labelKey]
+      : undefined;
+    // Pages without a known short label keep an empty navLabel (nav shows their title).
+    await reportOrPatch(`historyPage (${page.language ?? "en"}/${page.slug})`, page._id, !page.navLabel && label ? { navLabel: label } : {});
+  }
+}
+
 async function main() {
   await seedSiteSettings();
   await seedSiteText();
   await seedAboutPage();
+  await seedHistoryNavLabels();
   console.log(dryRun ? "\n[dry-run] done — nothing was written." : "\nDone.");
 }
 

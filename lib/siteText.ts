@@ -3,10 +3,10 @@
 // truth: a new key in messages/en.json automatically becomes a new editable
 // field (see sanity/schemaTypes/siteTextType.ts), no schema edits needed.
 //
-// "about" is excluded: its body moved to the About Page content blocks
-// (sanity/schemaTypes/aboutPageType.ts), so generating Site Text fields for it
-// would just be a second, dead place to edit the same copy.
-export const EXCLUDED_NAMESPACES = new Set(["about"]);
+// Excluded paths are edited elsewhere, so Site Text fields for them would be a
+// second, dead place to edit the same copy: "about" lives in the About Page
+// content blocks, "nav.historyLinks" in each History article's navLabel.
+export const EXCLUDED_PATHS = ["about", "nav.historyLinks"];
 
 export type MessagesTree = { [key: string]: string | string[] | MessagesTree };
 
@@ -46,12 +46,14 @@ export function walkLeaves(tree: MessagesTree, pathPrefix: string[] = []): Field
 export function buildFieldRegistry(messagesEn: MessagesTree): FieldDescriptor[] {
   const out: FieldDescriptor[] = [];
   for (const [namespace, value] of Object.entries(messagesEn)) {
-    if (EXCLUDED_NAMESPACES.has(namespace)) continue;
     if (value && typeof value === "object" && !Array.isArray(value)) {
       out.push(...walkLeaves(value as MessagesTree, [namespace]));
     }
   }
-  return out;
+  return out.filter((field) => {
+    const dotted = field.path.join(".");
+    return !EXCLUDED_PATHS.some((p) => dotted === p || dotted.startsWith(p + "."));
+  });
 }
 
 const PLACEHOLDER_RE = /\{[^}]+\}/g;

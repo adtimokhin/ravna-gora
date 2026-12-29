@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getSiteSettings } from "../lib/content";
 import { urlFor } from "../sanity/lib/image";
 import "./globals.css";
@@ -23,15 +23,16 @@ const CANONICAL_URL = "https://ravnagorachetniks.org";
 const SITE_URL = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
   : CANONICAL_URL;
-const SITE_NAME = "Ravna Gora";
-const DEFAULT_TITLE = "The Movement of Serbian Chetniks Ravne Gore";
-const DEFAULT_DESCRIPTION =
-  "Official website of the Movement of Serbian Chetniks Ravne Gore — USA Chapter. Preserving the Ravna Gora ideals and the legacy of those who fought for the Serbian people.";
 
+// Title/description/site name are per-language Site Text (common.*); icons and
+// the share image come from Site Settings, falling back to the files in /public.
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getSiteSettings();
-  const title = settings?.siteTitle || DEFAULT_TITLE;
-  const description = settings?.siteDescription || DEFAULT_DESCRIPTION;
+  const [settings, t] = await Promise.all([getSiteSettings(), getTranslations("common")]);
+  const siteName = t("siteName");
+  const title = t("siteTitle");
+  const description = t("siteDescription");
+  const icon = (size: number) =>
+    settings?.siteIcon ? urlFor(settings.siteIcon).width(size).height(size).fit("crop").format("png").url() : undefined;
   const shareImage = settings?.shareImage
     ? [{ url: urlFor(settings.shareImage).width(1200).height(630).fit("crop").auto("format").url(), width: 1200, height: 630 }]
     : [{ url: "/opengraph.png", width: 1200, height: 630 }];
@@ -39,13 +40,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: {
       default: title,
-      template: `%s — ${SITE_NAME}`,
+      template: `%s — ${siteName}`,
     },
     description,
     metadataBase: new URL(SITE_URL),
+    icons: {
+      icon: [{ url: icon(64) ?? "/icon.png", type: "image/png" }, { url: "/favicon.ico", sizes: "any" }],
+      apple: icon(180) ?? "/apple-icon.png",
+    },
     openGraph: {
       type: "website",
-      siteName: SITE_NAME,
+      siteName,
       title,
       description,
       url: CANONICAL_URL,

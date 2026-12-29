@@ -4,7 +4,6 @@ import { getOrderedHistoryPages, getSiteSettings } from "../../../lib/content";
 import { urlFor } from "../../../sanity/lib/image";
 import { applyOrder } from "../../../lib/order";
 import { toTitleCase } from "../../../lib/titleCase";
-import { HISTORY_LABEL_KEY_BY_SLUG } from "./historyLabels";
 
 const DEFAULT_PRIMARY_ORDER = ["home", "aboutUs", "events", "newspaper"];
 
@@ -45,7 +44,7 @@ const EXPLORE_LINK_DEFS: Record<string, { href: string; labelKey: string }> = {
 
 export async function Footer() {
   const t = await getTranslations("footer");
-  const tNav = await getTranslations("nav");
+  const tCommon = await getTranslations("common");
   const locale = await getLocale();
   const year = new Date().getFullYear();
 
@@ -59,10 +58,10 @@ export async function Footer() {
     .filter((key) => key in EXPLORE_LINK_DEFS)
     .map((key) => ({ label: t(EXPLORE_LINK_DEFS[key].labelKey), href: EXPLORE_LINK_DEFS[key].href }));
 
-  const historyLinks: FooterLink[] = orderedHistoryPages.map((p) => {
-    const labelKey = HISTORY_LABEL_KEY_BY_SLUG[p.slug];
-    return { label: labelKey ? tNav(labelKey) : toTitleCase(p.title), href: `/history/${p.slug}` };
-  });
+  const historyLinks: FooterLink[] = orderedHistoryPages.map((p) => ({
+    label: p.navLabel || toTitleCase(p.title),
+    href: `/history/${p.slug}`,
+  }));
 
   const logoUrl = settings?.logoLight
     ? urlFor(settings.logoLight).width(300).auto("format").url()
@@ -91,7 +90,7 @@ export async function Footer() {
           <div className="flex flex-col gap-(--space-3) max-w-xs">
             <img
               src={logoUrl}
-              alt="Ravna Gora"
+              alt={tCommon("logoAlt")}
               className="h-15 md:h-19 w-auto"
             />
             <p className="type-label text-white/50 uppercase tracking-widest">

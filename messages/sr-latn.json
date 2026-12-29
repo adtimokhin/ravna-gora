@@ -2,7 +2,11 @@
   "common": {
     "close": "Zatvori",
     "dismiss": "U redu",
-    "errorTitle": "Došlo je do greške"
+    "errorTitle": "Došlo je do greške",
+    "siteName": "Ravna Gora",
+    "siteTitle": "Pokret srpskih četnika Ravne Gore",
+    "siteDescription": "Zvanični sajt Pokreta srpskih četnika Ravne Gore — ogranak u SAD. Čuvamo ravnogorske ideale i nasleđe onih koji su se borili za srpski narod.",
+    "logoAlt": "Ravna Gora"
   },
   "nav": {
     "aboutUs": "O nama",
@@ -34,7 +38,8 @@
       "movementOutsideSerbia": "Pokret van Srbije",
       "symbolsAndTraditions": "Simboli i tradicije",
       "celebrations": "Proslave"
-    }
+    },
+    "languageLabel": "SB (lt)"
   },
   "footer": {
     "pages": "Stranice",
@@ -235,7 +240,8 @@
     "deactivateAccount": "Deaktivirajte nalog",
     "deactivateAccountDesc": "Trajno deaktivirajte svoj nalog. Sve aktivne pretplate biće otkazane, bićete odjavljeni i nećete moći ponovo da se prijavite. Ovo se ne može poništiti sa sajta.",
     "deactivateConfirmPlaceholder": "Ukucajte DEACTIVATE da potvrdite",
-    "deactivateConfirmButton": "Trajno deaktiviraj nalog"
+    "deactivateConfirmButton": "Trajno deaktiviraj nalog",
+    "sidebarLabel": "Nalog"
   },
   "membership": {
     "title": "Članstvo",
@@ -329,5 +335,14 @@
     "loginLink": "Prijavite se",
     "membershipRequired": "Za čitanje novina potrebno je aktivno članstvo.",
     "membershipLink": "Pogledajte planove članstva"
+  },
+  "sitePassword": {
+    "metaTitle": "Pristup sajtu",
+    "eyebrow": "U izgradnji",
+    "heading": "Sajt još nije otvoren",
+    "body": "Sajt je još u izradi. Unesite pristupnu lozinku da biste nastavili.",
+    "passwordPlaceholder": "Lozinka",
+    "error": "Pogrešna lozinka. Pokušajte ponovo.",
+    "submit": "Uđi"
   }
 }

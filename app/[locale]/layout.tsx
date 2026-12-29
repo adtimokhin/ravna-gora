@@ -7,6 +7,7 @@ import { DialogProvider } from "../components/providers/DialogProvider";
 import { SiteNavProvider } from "../components/providers/SiteNavProvider";
 import { getOrderedHistoryPages, getSiteSettings } from "../../lib/content";
 import { urlFor } from "../../sanity/lib/image";
+import { toTitleCase } from "../../lib/titleCase";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -28,7 +29,8 @@ export default async function LocaleLayout({
     getOrderedHistoryPages(locale),
     getSiteSettings(),
   ]);
-  const historyLinks = historyPages.map((p) => ({ title: p.title, href: `/history/${p.slug}` }));
+  // Nav label: the editor-set short label, else the article title.
+  const historyLinks = historyPages.map((p) => ({ title: p.navLabel || toTitleCase(p.title), href: `/history/${p.slug}` }));
   const logoUrl = settings?.logoDark ? urlFor(settings.logoDark).width(200).auto("format").url() : undefined;
 
   return (

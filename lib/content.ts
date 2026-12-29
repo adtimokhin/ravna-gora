@@ -13,8 +13,8 @@ export type SiteSettings = {
     donate?: SanityImage;
     newspaperCatalog?: SanityImage;
   };
-  siteTitle?: string;
-  siteDescription?: string;
+  siteIcon?: SanityImage;
+  donationPresetAmounts?: number[];
   footerEmail?: string;
   footerAddressLines?: string[];
   primaryNavOrder?: string[];
@@ -31,7 +31,7 @@ export async function getSiteSettings(): Promise<SiteSettings | null> {
   }
 }
 
-export type OrderedHistoryPage = { slug: string; title: string; picture: SanityImage };
+export type OrderedHistoryPage = { slug: string; title: string; navLabel?: string; picture: SanityImage };
 
 // Drives the /history catalog, the home page's recent-history section, and
 // the nav/footer History menu — one order, one query, shared by all three.
@@ -43,7 +43,7 @@ export async function getOrderedHistoryPages(locale: string): Promise<OrderedHis
     client
       .fetch<OrderedHistoryPage[]>(
         `*[_type == "historyPage" && defined(added_at) && (language == $locale || (!defined(language) && $locale == "en"))] | order(added_at desc) {
-          "slug": slug.current, title, picture
+          "slug": slug.current, title, navLabel, picture
         }`,
         { locale }
       )

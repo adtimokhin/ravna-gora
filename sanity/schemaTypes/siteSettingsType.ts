@@ -31,7 +31,8 @@ export const siteSettingsType = defineType({
   type: "document",
   groups: [
     { name: "images", title: "Images", default: true },
-    { name: "contact", title: "Contact & SEO" },
+    { name: "contact", title: "Contact" },
+    { name: "donations", title: "Donations" },
     { name: "order", title: "Ordering" },
   ],
   fields: [
@@ -57,6 +58,14 @@ export const siteSettingsType = defineType({
       group: "images",
     }),
     defineField({
+      name: "siteIcon",
+      title: "Site Icon (favicon)",
+      description:
+        "Square image shown in browser tabs, bookmarks, and on phone home screens. Use at least 512×512. Falls back to /icon.png when unset.",
+      type: "image",
+      group: "images",
+    }),
+    defineField({
       name: "heroImages",
       title: "Page Hero Images",
       description:
@@ -77,20 +86,6 @@ export const siteSettingsType = defineType({
       ],
     }),
     defineField({
-      name: "siteTitle",
-      title: "Site Title",
-      description: "Used in the browser tab and when the site is shared on social media.",
-      type: "string",
-      group: "contact",
-    }),
-    defineField({
-      name: "siteDescription",
-      title: "Site Description",
-      type: "text",
-      rows: 3,
-      group: "contact",
-    }),
-    defineField({
       name: "footerEmail",
       title: "Footer Contact Email",
       type: "string",
@@ -103,6 +98,15 @@ export const siteSettingsType = defineType({
       type: "array",
       group: "contact",
       of: [defineArrayMember({ type: "string" })],
+    }),
+    defineField({
+      name: "donationPresetAmounts",
+      title: "Donation Quick Amounts (USD)",
+      description:
+        "The one-click amounts on the Donate page, in whole dollars. Donors can still type any amount from $1 to $10,000. These are suggestions only — Stripe charges whatever amount the donor confirms.",
+      type: "array",
+      group: "donations",
+      of: [defineArrayMember({ type: "number", validation: (r) => r.required().integer().min(1).max(10000) })],
     }),
     defineField({
       name: "primaryNavOrder",

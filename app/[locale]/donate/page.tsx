@@ -32,7 +32,7 @@ export default async function DonatePage() {
             description={t("donationDescription")}
           />
 
-          <DonateForm />
+          <DonateForm presetAmounts={settings?.donationPresetAmounts} />
         </div>
       </main>
 

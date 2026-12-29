@@ -8,8 +8,6 @@ import { Link, useRouter, usePathname } from "../../../i18n/navigation";
 import { useAuth } from "../providers/AuthProvider";
 import { useSiteNav } from "../providers/SiteNavProvider";
 import { applyOrder } from "../../../lib/order";
-import { toTitleCase } from "../../../lib/titleCase";
-import { HISTORY_LABEL_KEY_BY_SLUG, slugFromHistoryHref } from "./historyLabels";
 
 // The keys Site Settings' "Nav & Footer Link Order" can reorder, and where
 // each points. "home" has no desktop top-bar entry (that's the logo) but is
@@ -24,12 +22,6 @@ const PRIMARY_LINKS: Record<string, { href: string; labelKey: string; exploreLab
 const DEFAULT_PRIMARY_ORDER = ["home", "aboutUs", "events", "newspaper", "membership"];
 
 type Locale = "en" | "sr-cyrl" | "sr-latn";
-
-const LOCALE_DISPLAY: Record<Locale, string> = {
-  en: "EN",
-  "sr-cyrl": "СБ (ћр)",
-  "sr-latn": "SB (lt)",
-};
 
 const LOCALE_NEXT: Record<Locale, Locale> = {
   en: "sr-cyrl",
@@ -78,6 +70,7 @@ function GlobeIcon() {
 
 export function Navbar() {
   const t = useTranslations("nav");
+  const tCommon = useTranslations("common");
   const locale = useLocale() as Locale;
   const router = useRouter();
   const pathname = usePathname();
@@ -140,7 +133,7 @@ export function Navbar() {
           <Link href="/" onClick={() => setMenuOpen(false)}>
             <img
               src={logoUrl ?? "/logo-black.svg"}
-              alt="Ravna Gora"
+              alt={tCommon("logoAlt")}
               className="h-17.5 md:h-21.5 xl:h-25.25 w-auto"
             />
           </Link>
@@ -213,7 +206,7 @@ export function Navbar() {
                 aria-label={t("switchLanguage")}
               >
                 <GlobeIcon />
-                <span>{LOCALE_DISPLAY[locale]}</span>
+                <span>{t("languageLabel")}</span>
               </button>
             </div>
 
@@ -272,7 +265,7 @@ export function Navbar() {
               <Link href="/" onClick={() => setMenuOpen(false)}>
                 <img
                   src={logoUrl ?? "/logo-black.svg"}
-                  alt="Ravna Gora"
+                  alt={tCommon("logoAlt")}
                   className="h-17.5 md:h-21.5 xl:h-25.25 w-auto"
                 />
               </Link>
@@ -338,7 +331,6 @@ export function Navbar() {
                 <p className="type-h4 text-gray-1">{t("history")}</p>
                 <div className="flex flex-col gap-[var(--space-2)]">
                   {historyLinks.map(({ title, href }) => {
-                    const labelKey = HISTORY_LABEL_KEY_BY_SLUG[slugFromHistoryHref(href)];
                     return (
                       <Link
                         key={href}
@@ -346,7 +338,7 @@ export function Navbar() {
                         onClick={() => setMenuOpen(false)}
                         className="type-small-medium text-gray-1 whitespace-nowrap hover:underline"
                       >
-                        {labelKey ? t(labelKey) : toTitleCase(title)}
+                        {title}
                       </Link>
                     );
                   })}
@@ -400,7 +392,7 @@ export function Navbar() {
                 aria-label={t("switchLanguage")}
               >
                 <GlobeIcon />
-                <span>{LOCALE_DISPLAY[locale]}</span>
+                <span>{t("languageLabel")}</span>
               </button>
             </div>
           </div>

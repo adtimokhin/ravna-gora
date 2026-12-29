@@ -32,6 +32,12 @@ export const historyPageType = defineType({
       type: "string",
     }),
     defineField({
+      name: "navLabel",
+      title: "Nav label",
+      type: "string",
+      description: "Short name shown in the nav and footer History menus. Leave blank to use the title.",
+    }),
+    defineField({
       name: "picture",
       title: "Picture",
       type: "image",

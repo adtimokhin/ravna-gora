@@ -88,9 +88,9 @@ The CMS client is in `sanity/lib/client.ts` (CDN-cached, for page fetching) and 
 Schema types in `sanity/schemaTypes/`:
 - `homePage` — singleton; drives home page content (hero, welcome quote, latest issue, about, membership, chapters)
 - `aboutPage` — per-language; hero fields + a `content` block array (same shared blocks as `event`/`historyPage`)
-- `event` / `historyPage` — per-language; `title`, `slug`, `subtitle`, `picture` (native Sanity `image`), `card`/preview fields, `content` block array
+- `event` / `historyPage` — per-language; `title`, `slug`, `subtitle`, `picture` (native Sanity `image`), `card`/preview fields, `content` block array; `historyPage.navLabel` is the optional short name in the nav/footer History menus (blank = title)
 - `siteText` — per-language; one flat field per leaf key in `messages/en.json` (see "Site Text" below)
-- `siteSettings` — singleton; logos, hero images, OG share image, footer contact info, and the order fields described below
+- `siteSettings` — singleton; logos, site icon (favicon/apple-touch, falls back to `public/icon.png` etc.), hero images, OG share image, footer contact info, donation preset amounts, and the order fields described below
 
 `event`/`historyPage`/`homePage`/`aboutPage`/`siteText` are internationalized via `@sanity/document-internationalization` (one document per language, linked by a `translation.metadata` doc; slugs are shared across a document's language variants). `siteSettings` is a single global singleton, not per-language.
 
@@ -100,7 +100,7 @@ Pages that fetch from Sanity use `export const revalidate = 60` (ISR, 60-second 
 
 ### Site Text (`lib/siteText.ts`)
 
-All copy in `messages/*.json` (except the `about` namespace, which moved to `aboutPage.content`) is mechanically mirrored into the `siteText` schema: `buildFieldRegistry` walks the JSON tree and generates one field per leaf (named `namespace_key_subkey`), grouped into Studio tabs by top-level namespace. Adding a new JSON key makes it editable automatically — no schema changes needed.
+All copy in `messages/*.json` (except `EXCLUDED_PATHS`: the `about` namespace, which moved to `aboutPage.content`, and `nav.historyLinks`, which only seeds `historyPage.navLabel`) is mechanically mirrored into the `siteText` schema: `buildFieldRegistry` walks the JSON tree and generates one field per leaf (named `namespace_key_subkey`), grouped into Studio tabs by top-level namespace. Adding a new JSON key makes it editable automatically — no schema changes needed. This includes the per-language site title/description/name (`common.*`, used by `generateMetadata` in `app/layout.tsx`) and the site-password gate (`sitePassword.*`; the gate lives outside `[locale]` and picks its language from the `redirect` param).
 
 `i18n/request.ts` fetches the matching `siteText` document per request and deep-merges non-empty overrides over the JSON messages (`mergeSiteTextOverrides`). ICU placeholders (e.g. `{number}`) are validated both in the Studio field (`Rule.custom`) and again at merge time — an edit that drops/changes a placeholder is ignored at runtime rather than breaking interpolation.
 
